@@ -1,11 +1,12 @@
 // letter.json + profile → one-page cover letter in a regional style, typographically
-// matching the resume (Roboto, same accent colour). Styles: dach-din5008 | ch | fr-formal | anglo.
+// matching the resume (Roboto, same accent colour). Styles: dach-din5008 | ch | fr-formal | it-formal | anglo.
 import fs from 'node:fs';
 import path from 'node:path';
 import { PLUGIN_ROOT, loc } from './util.mjs';
 import { esc, rich, link } from './latex.mjs';
 import { formatFullDate } from './dates.mjs';
 import { rulesFor } from './countries.mjs';
+import { label, consentText } from './i18n.mjs';
 
 function addressLines(a, lang) {
   if (!a) return [];
@@ -60,8 +61,11 @@ export function renderLetter({ appDir, profile, letter, include = {}, email = nu
   const closing = esc(letter.closing);
   const signature = letter.signature !== false ? `\\\\[12mm]${esc(name)}` : `\\\\[2mm]${esc(name)}`;
   const enclosures = letter.enclosures?.length
-    ? `\n\n\\vspace{4mm}{\\small ${esc(letter.enclosures_label ?? (lang === 'de' ? 'Anlagen' : lang === 'fr' ? 'Annexes' : 'Enclosures'))}: ${letter.enclosures.map(esc).join(', ')}}`
+    ? `\n\n\\vspace{4mm}{\\small ${esc(letter.enclosures_label ?? label('enclosures', lang))}: ${letter.enclosures.map(esc).join(', ')}}`
     : '';
+  // Data-protection consent (customary in Italy): small, last, after enclosures.
+  const consent = consentText(rules, letter.consent, lang);
+  const consentTex = consent ? `\n\n\\vspace{3mm}{\\fontsize{7.5pt}{1.2em}\\selectfont\\color{gray}${esc(consent)}}` : '';
 
   let content;
   switch (style) {
@@ -122,7 +126,7 @@ ${recipient}
 \hfill ${esc(`${place ? `${place}, ` : ''}${lang === 'fr' ? 'le ' : ''}${dateText}`)}
 
 \vspace{6mm}
-\textbf{${esc(lang === 'fr' ? 'Objet' : 'Subject')}\,:} ${esc(letter.subject)}
+\textbf{${esc(label('subject', lang))}\,:} ${esc(letter.subject)}
 
 \vspace{6mm}
 ${salutation}
@@ -134,6 +138,36 @@ ${closing}
 \vspace{4mm}
 \hfill\begin{minipage}[t]{60mm}\raggedleft\vspace*{${letter.signature !== false ? '10mm' : '2mm'}}${esc(name)}\end{minipage}${enclosures}`;
       break;
+    case 'it-formal': {
+      // Italian business letter: recipient block on the right ("Spett.le <Company>",
+      // "Alla c.a. <contact>"), place and date on the right, bold "Oggetto:" line, closing,
+      // signature on the right.
+      const r = letter.recipient ?? {};
+      const company = r.company && lang === 'it' && !/^spett/i.test(r.company) ? `Spett.le ${r.company}` : r.company;
+      const contact = r.contact && lang === 'it' && !/^(alla|c\.a\.)/i.test(r.contact) ? `Alla c.a. ${r.contact}` : r.contact;
+      content = String.raw`${head}
+\vspace{10mm}
+\hfill\begin{minipage}[t]{75mm}
+${lines(recipientLines({ ...r, company, contact }))}
+\end{minipage}
+
+\vspace{8mm}
+\hfill ${esc(place ? `${place}, ${dateText}` : dateText)}
+
+\vspace{6mm}
+\textbf{${esc(label('subject', lang))}: ${esc(letter.subject)}}
+
+\vspace{6mm}
+${salutation}
+
+${body}
+
+${closing}
+
+\vspace{2mm}
+\hfill\begin{minipage}[t]{60mm}\raggedleft\vspace*{${letter.signature !== false ? '10mm' : '2mm'}}${esc(name)}\end{minipage}${enclosures}`;
+      break;
+    }
     case 'anglo':
     default:
       content = String.raw`${head}
@@ -170,15 +204,17 @@ ${closing}${signature}${enclosures}`;
 \definecolor{linkblue}{HTML}{2A5DB0}
 \usepackage[hidelinks,unicode]{hyperref}
 \hypersetup{colorlinks=true, urlcolor=linkblue, linkcolor=linkblue,
-  pdftitle={${esc(name)} – ${esc(lang === 'fr' ? 'Lettre de motivation' : lang === 'de' ? 'Motivationsschreiben' : 'Cover letter')}},
+  pdftitle={${esc(name)} – ${esc(label('coverLetter', lang))}},
   pdfauthor={${esc(name)}}, pdflang={${lang}}}
+% Uniform spacing after periods: abbreviations ("c.a.", "rif.", "Dr.") get no sentence gap.
+\frenchspacing
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.8\baselineskip}
 \pagestyle{empty}
 \linespread{1.08}
 \begin{document}
 \raggedright
-${content}
+${content}${consentTex}
 \end{document}
 `;
   const texPath = path.join(dir, 'letter.tex');
