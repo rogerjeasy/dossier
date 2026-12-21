@@ -194,6 +194,7 @@ const knownJob = (dir, jobId) => {
  * Queue a request from the board.
  *   kind "generate": CV (+ letter) for one job — one active request per job.
  *   kind "screen":   screen more roles (job_ids, max 30) — one active screen request.
+ *   kind "referral": draft a referral ask for one job (note = the person) — one active per job.
  */
 export function addRequest(dir, { kind = 'generate', job_id, job_ids, letter = true, note = null, text = null } = {}, { source = 'page', now = new Date() } = {}) {
   const n = note == null ? null : String(note).trim().slice(0, 1000) || null;
@@ -221,10 +222,22 @@ export function addRequest(dir, { kind = 'generate', job_id, job_ids, letter = t
       return req;
     });
   }
-  if (kind !== 'generate') throw new ScoutError('kind must be generate, screen or criteria');
+  if (kind === 'referral') {
+    // "Ask <name> for a referral": Claude drafts the ask in the terminal (outreach skill).
+    const item = knownJob(dir, job_id);
+    return updateRequests(dir, (r) => {
+      const live = r.items.find((x) => x.kind === 'referral' && x.job_id === item.id && ACTIVE.has(x.state));
+      if (live) { if (n) live.note = n; return live; }
+      r.seq += 1;
+      const req = { id: `q${r.seq}`, kind: 'referral', job_id: item.id, title: item.title, note: n, source, state: 'queued', at: now.toISOString(), history: [{ state: 'queued', at: now.toISOString() }] };
+      r.items.push(req);
+      return req;
+    });
+  }
+  if (kind !== 'generate') throw new ScoutError('kind must be generate, screen, criteria or referral');
   const item = knownJob(dir, job_id);
   return updateRequests(dir, (r) => {
-    const live = r.items.find((x) => x.kind !== 'screen' && x.job_id === item.id && ACTIVE.has(x.state));
+    const live = r.items.find((x) => (!x.kind || x.kind === 'generate') && x.job_id === item.id && ACTIVE.has(x.state));
     if (live) throw new ScoutError(`already ${live.state} for this role`, 409);
     r.seq += 1;
     const req = { id: `q${r.seq}`, kind: 'generate', job_id: item.id, title: item.title, letter: Boolean(letter), note: n, source, state: 'queued', at: now.toISOString(), app: null, history: [{ state: 'queued', at: now.toISOString() }] };
@@ -250,7 +263,7 @@ export function cancelRequest(dir, id, { now = new Date() } = {}) {
 export function markRequest(dir, ref, { state, app = undefined, note = undefined, preview_url = undefined, pdfs = undefined } = {}, { now = new Date() } = {}) {
   if (!REQUEST_STATES.includes(state)) throw new ScoutError(`state must be one of ${REQUEST_STATES.join('|')}`);
   return updateRequests(dir, (r) => {
-    let req = r.items.find((x) => x.id === ref) ?? [...r.items].reverse().find((x) => x.kind !== 'screen' && x.job_id === ref && (ACTIVE.has(x.state) || x.state === 'done'));
+    let req = r.items.find((x) => x.id === ref) ?? [...r.items].reverse().find((x) => (!x.kind || x.kind === 'generate') && x.job_id === ref && (ACTIVE.has(x.state) || x.state === 'done'));
     if (!req) {
       // Claude started one from the terminal ("make the CV for the Zurich role").
       const item = knownJob(dir, ref);

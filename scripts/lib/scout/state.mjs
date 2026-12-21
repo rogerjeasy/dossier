@@ -8,6 +8,8 @@ import { readSession as readPreviewSession, readFeedback, pidAlive } from '../pr
 import { scoutPaths, readScout, readListings, readVerdicts, readRequests, listenerAlive, jobText, ACTIVE } from './store.mjs';
 import { adapterByName } from './adapters.mjs';
 import { describeCriteria } from './criteria.mjs';
+import { loadConnections, warmPaths } from '../warm.mjs';
+import { connectionsAt, findConnectionsCsv } from '../linkedin.mjs';
 
 const FIT_ORDER = { strong: 0, good: 1, stretch: 2, no: 3 };
 const MAX_DESC = 16000;
@@ -59,6 +61,13 @@ export function buildBoardState(ws, dir, { now = Date.now() } = {}) {
   const hidden = new Set(req.hidden);
   const { byJob, byUrl } = linkedApplications(ws, dir);
   const newIds = new Set(listings.new_ids ?? []);
+  // Warm paths: the user's connections at this company (LinkedIn export), ranked per role.
+  const conns = loadConnections(ws, { now });
+  const company = scout.company ?? path.basename(dir);
+  const atCompany = conns ? connectionsAt(conns.connections, company) : [];
+  const companyWarm = conns ? warmPaths(atCompany, company, { limit: 0 }) : null;
+  const latestRef = new Map();
+  for (const r of req.items) if (r.kind === 'referral') latestRef.set(r.job_id, r);
 
   const latestReq = new Map();
   for (const r of req.items) if (!r.kind || r.kind === 'generate') latestReq.set(r.job_id, r);
@@ -79,6 +88,8 @@ export function buildBoardState(ws, dir, { now = Date.now() } = {}) {
     const appInfo = (r?.app && { app: r.app, stage: readStatus(r.app).stage }) || byJob.get(item.id)
       || byUrl.get(String(item.url ?? '').replace(/[?#].*$/, '').replace(/\/$/, '')) || null;
     const desc = v ? jobText(dir, item) : null;
+    const w = atCompany.length ? warmPaths(atCompany, company, { role: item.title, department: item.department ?? '', limit: 4 }) : null;
+    const ref = latestRef.get(item.id) ?? null;
     jobs.push({
       id: item.id,
       title: item.title,
@@ -104,12 +115,17 @@ export function buildBoardState(ws, dir, { now = Date.now() } = {}) {
       } : null,
       application: appInfo ? { name: path.basename(appInfo.app), stage: appInfo.stage } : null,
       in_screen: Boolean(screenReq?.job_ids?.includes(item.id)),
+      warm: w && (w.count || w.maybe) ? { count: w.count, maybe: w.maybe, relevant: w.relevant,
+        people: w.people.map((p) => ({ name: p.name, position: p.position, company: p.company, why: p.why, label: p.label, match: p.match, connected_on: p.connected_on, url: p.url })) } : null,
+      referral: ref && ref.state !== 'cancelled' ? { id: ref.id, state: ref.state, note: ref.note_claude ?? null, person: ref.note ?? null } : null,
     });
   }
   jobs.sort((a, b) => {
     const fa = a.verdict ? FIT_ORDER[a.verdict.fit] : 4;
     const fb = b.verdict ? FIT_ORDER[b.verdict.fit] : 4;
-    return fa - fb || (b.verdict?.score ?? b.pre?.score ?? 0) - (a.verdict?.score ?? a.pre?.score ?? 0) || a.title.localeCompare(b.title);
+    // Equal fit and score: the role where the user knows someone in that area goes first.
+    return fa - fb || (b.verdict?.score ?? b.pre?.score ?? 0) - (a.verdict?.score ?? a.pre?.score ?? 0)
+      || (b.warm?.relevant ?? 0) - (a.warm?.relevant ?? 0) || a.title.localeCompare(b.title);
   });
 
   const count = (fit) => jobs.filter((j) => j.verdict?.fit === fit).length;
@@ -140,6 +156,7 @@ export function buildBoardState(ws, dir, { now = Date.now() } = {}) {
     listening: listenerAlive(dir, { now }),
     queue,
     screen_request: screenReq ? { id: screenReq.id, state: screenReq.state, n: screenReq.job_ids.length } : null,
+    warm: conns ? { count: companyWarm.count, maybe: companyWarm.maybe, export_age_days: conns.age_days, stale: conns.stale } : null,
     jobs,
   };
 }
@@ -153,5 +170,6 @@ export function boardStamp(ws, dir) {
   const req = readRequests(dir);
   let apps = 0;
   for (const r of req.items) if (r.app) apps = Math.max(apps, m(path.join(r.app, 'status.json')), m(path.join(r.app, 'preview', 'session.json')), m(path.join(r.app, 'preview', 'feedback.json')), m(r.app));
-  return [m(P.listings), m(P.rank), screen, m(P.requests), apps].join(':');
+  const csv = findConnectionsCsv(ws);
+  return [m(P.listings), m(P.rank), screen, m(P.requests), apps, csv ? m(csv) : 0].join(':');
 }

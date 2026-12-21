@@ -42,13 +42,14 @@
     send: 'M2.5 8L13.5 2.5 9.5 13.5 7.5 9z',
     eyeoff: 'M2 2l12 12M6.6 6.7A2 2 0 0 0 9.3 9.4M4.2 4.4C2.9 5.3 2 6.6 1.6 8c1 2.8 3.6 4.7 6.4 4.7 1.2 0 2.3-.3 3.3-.9M7 3.4c.3 0 .7-.1 1-.1 2.8 0 5.4 1.9 6.4 4.7-.3.9-.8 1.7-1.4 2.4',
     refresh: 'M13 3v3.5H9.5M3 13V9.5h3.5M12.3 6.5A5 5 0 0 0 3.6 5.1M3.7 9.5a5 5 0 0 0 8.7 1.4',
+    people: 'M6 7.4a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM2 13c.4-2.3 2-3.6 4-3.6s3.6 1.3 4 3.6M10.6 3.2a2.2 2.2 0 0 1 0 4.2M11.9 9.6c1.2.4 1.9 1.6 2.1 3.4',
   };
   const icon = (n, cls) => h('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: cls }, h('path', { d: ICONS[n] }));
 
   // ------------------------------------------------------------ state
   let S = null;
   const ui = {
-    tab: null, q: '', country: '', sort: 'fit', newOnly: false, showHidden: false,
+    tab: null, q: '', country: '', sort: 'fit', newOnly: false, warmOnly: false, showHidden: false,
     sel: null, picked: new Set(), busy: new Set(), editCriteria: false, critDraft: '', postingOpen: new Set(), mobileOpen: false, loaded: false,
   };
   // Filters are remembered per board: every scout is served from the same origin, so one shared
@@ -127,6 +128,7 @@
     const tab = TABS.find((t) => t.key === ui.tab) ?? TABS[0];
     let list = S.jobs.filter((j) => baseVisible(j) && tab.test(j));
     if (ui.newOnly) list = list.filter((j) => j.is_new);
+    if (ui.warmOnly) list = list.filter((j) => j.warm?.count);
     if (ui.country) list = list.filter((j) => (j.location?.country ?? '—') === ui.country);
     if (ui.q) {
       const words = ui.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -245,6 +247,7 @@
       h('div', { class: 'select' }, country, icon('chev')),
       h('div', { class: 'select' }, sort, icon('chev')),
       tog('newOnly', 'New'),
+      S?.warm?.count ? tog('warmOnly', 'People you know') : null,
       tog('showHidden', 'Dismissed'),
     );
   }
@@ -269,6 +272,11 @@
     const r = activeReq(j);
     if (r) tags.push(requestPill(r));
     if (j.is_new) tags.push(h('span', { class: 'pill new' }, 'New'));
+    if (j.warm?.count) {
+      const near = j.warm.people.filter((p) => p.match === 'exact' && (p.why === 'team' || p.why === 'recruiting')).length;
+      tags.push(h('span', { class: 'pill warm', title: j.warm.people.filter((p) => p.match === 'exact').map((p) => `${p.name}${p.position ? ` — ${p.position}` : ''}`).join('\n') },
+        icon('people'), near ? `${plural(near, 'contact')} close to this role` : `${plural(j.warm.count, 'contact')} at ${S.company}`));
+    }
     const also = (j.pre?.criteria_met ?? []).find((m) => /^country: .+\(/.test(m));
     if (also) tags.push(h('span', { class: 'pill met' }, `Also in ${also.replace(/^.*\((.*)\)$/, '$1').split(',')[0]}`));
     if (!j.open) tags.push(h('span', { class: 'pill closed' }, 'Closed'));
@@ -390,6 +398,27 @@
     if (r.note && r.state !== 'working') out.push(h('span', { class: 'reqnote' }, r.note));
     return out;
   }
+  const REF_LABEL = { queued: 'Queued — Claude drafts it in the terminal', working: 'Claude is drafting it in the terminal', review: 'Draft ready in the terminal', done: 'Draft ready in the terminal', failed: 'Couldn’t draft it — ask in the terminal' };
+  function warmSec(j) {
+    const w = j.warm;
+    if (!w || !(w.count || w.maybe)) return null;
+    const ref = j.referral && j.referral.state !== 'cancelled' ? j.referral : null;
+    const ask = (p) => act(`ref:${j.id}`, () => call('POST', '/api/requests', { kind: 'referral', job_id: j.id, note: p.name }),
+      S.listening ? `Claude is drafting a referral ask to ${p.name.split(' ')[0]}.` : 'Saved — Claude drafts it when you’re back in the terminal.');
+    const busy = ui.busy.has(`ref:${j.id}`);
+    const shown = w.people.slice(0, 3);
+    const more = w.count + w.maybe - shown.length;
+    return sec(`People you know at ${S.company}`, w.count || null,
+      h('ul', { class: 'people' }, shown.map((p) => h('li', {},
+        h('span', { class: 'av', 'aria-hidden': 'true' }, p.name.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase()),
+        h('span', { class: 'who' },
+          p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer' }, p.name) : h('b', {}, p.name),
+          h('span', { class: 'sub' }, [p.position, p.match === 'partial' ? `maybe — listed at ${p.company ?? 'a related company'}` : null, p.connected_on ? `connected ${fmtDate(p.connected_on)}` : null].filter(Boolean).join(' · '))),
+        h('span', { class: `pill why ${p.why}` }, p.label),
+        ref || !j.open ? null : h('button', { class: 'btn small', type: 'button', disabled: busy, onclick: () => ask(p) }, icon('send'), 'Ask for a referral')))),
+      ref ? h('p', { class: 'reqnote' }, `${REF_LABEL[ref.state] ?? ref.state}${ref.person ? ` (to ${ref.person})` : ''}${ref.note ? ` — ${ref.note}` : ''}`) : null,
+      h('p', { class: 'hint' }, `${more > 0 ? `+${more} more in your LinkedIn export. ` : ''}Referred candidates are interviewed far more often than cold applicants — ask before you apply. Nothing is sent for you.${S.warm?.stale ? ` Your export is ${S.warm.export_age_days} days old; a fresh one may show more people.` : ''}`));
+  }
   function sec(title, count, ...kids) {
     return h('section', { class: 'd-sec' }, h('h3', {}, title, count != null ? h('span', { class: 'c' }, count) : null), ...kids);
   }
@@ -469,7 +498,10 @@
       h('div', { class: 'd-meta' }, meta),
       h('div', { class: 'd-actions' }, actionBar(j)));
     const scrollTop = d.dataset.for === j.id ? d.scrollTop : 0;
-    d.replaceChildren(head, h('div', { class: 'd-body' }, j.verdict ? verdictBody(j) : preBody(j)));
+    const body = j.verdict ? verdictBody(j) : preBody(j);
+    const warm = warmSec(j);
+    if (warm) body.splice(1, 0, warm);
+    d.replaceChildren(head, h('div', { class: 'd-body' }, body));
     d.dataset.for = j.id;
     d.scrollTop = scrollTop;
   }

@@ -44,7 +44,7 @@ export function createBoardServer(ws, dir, { token = crypto.randomBytes(18).toSt
 
   /** The application folder behind a job: its latest request, else an earlier application. */
   function appFor(jobId) {
-    const r = [...readRequests(dir).items].reverse().find((x) => x.kind !== 'screen' && x.job_id === jobId && x.app);
+    const r = [...readRequests(dir).items].reverse().find((x) => (!x.kind || x.kind === 'generate') && x.job_id === jobId && x.app);
     if (r?.app && fs.existsSync(r.app)) return r.app;
     return linkedApplications(ws, dir).byJob.get(jobId)?.app ?? null;
   }
