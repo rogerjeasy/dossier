@@ -23,7 +23,7 @@ export const LEGACY_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-
 const PV = 'io.modelcontextprotocol/protocolVersion';
 const INSTRUCTIONS = 'dossier keeps a master profile and checks tailored resumes against it. '
   + 'dossier_check_text checks any text (bullet, summary, letter paragraph, LinkedIn text, outreach note) for invented numbers or technologies and AI-voice / placeholder issues. '
-  + 'dossier_build renders and checks an application; dossier_score returns its screener-style score; dossier_status lists applications by stage; dossier_github_sync refreshes the GitHub evidence cache.';
+  + 'dossier_build renders and checks an application; dossier_score returns its screener-style score; dossier_status lists applications by stage; dossier_followups lists the follow-ups, thank-you notes and decisions that are due; dossier_github_sync refreshes the GitHub evidence cache.';
 
 const appProp = { type: 'string', description: 'Application folder: a name under <workspace>/applications (e.g. 2026-10-28_acme_ai-engineer) or an absolute path' };
 export const TOOLS = [
@@ -51,6 +51,10 @@ export const TOOLS = [
   { name: 'dossier_status', title: 'Application board',
     description: 'All applications grouped by stage (drafted, applied, screen, interview, offer, closed) with ages and follow-up hints; with app, that application\'s status history.',
     inputSchema: { type: 'object', properties: { app: appProp }, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false } },
+  { name: 'dossier_followups', title: 'Follow-ups due',
+    description: 'What needs follow-through across applications: follow-ups after silence, thank-you notes after interviews, offers to decide, deadlines, applications that are probably closed — due today and in the next days. Never sends anything.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false } },
 ];
 
@@ -135,6 +139,7 @@ export async function callTool(name, args = {}) {
     case 'dossier_score': return score(args);
     case 'dossier_github_sync': return cliTool(['github', 'sync'], { timeout: 300_000 });
     case 'dossier_status': return cliTool(args.app ? ['status', String(args.app)] : ['status']);
+    case 'dossier_followups': return cliTool(['followups']);
     default: return null;
   }
 }

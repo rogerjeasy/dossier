@@ -1,5 +1,5 @@
 {
-  "description": "dossier: one-line notice when GitHub repos changed since the last sync (silent otherwise)",
+  "description": "dossier: one-line notices at session start — GitHub repos changed since the last sync, follow-ups due today (silent otherwise)",
   "hooks": {
     "SessionStart": [
       {
@@ -9,6 +9,11 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/lib/github-hook.mjs\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/lib/followup-hook.mjs\"",
+            "timeout": 5
           }
         ]
       }

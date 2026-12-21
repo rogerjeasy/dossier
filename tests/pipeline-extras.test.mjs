@@ -280,7 +280,7 @@ test('MCP (legacy handshake): initialize, notifications/initialized, tools/list,
     assert.equal(fallback.result.protocolVersion, '2025-11-25', 'unknown legacy version → latest legacy');
     old.close();
     const list = await s.request(2, 'tools/list');
-    assert.deepEqual(list.result.tools.map((t) => t.name), ['dossier_build', 'dossier_check_text', 'dossier_score', 'dossier_github_sync', 'dossier_status']);
+    assert.deepEqual(list.result.tools.map((t) => t.name), ['dossier_build', 'dossier_check_text', 'dossier_score', 'dossier_github_sync', 'dossier_status', 'dossier_followups']);
     for (const t of list.result.tools) {
       assert.equal(t.inputSchema.type, 'object');
       assert.ok(t.description.length > 40);
@@ -321,7 +321,7 @@ test('MCP (2026-07-28 stateless): server/discover, per-request _meta, unsupporte
     assert.equal(d.result._meta['io.modelcontextprotocol/serverInfo'].name, 'dossier');
     const list = await s.request(2, 'tools/list', modern());
     assert.equal(list.result.resultType, 'complete');
-    assert.equal(list.result.tools.length, 5);
+    assert.equal(list.result.tools.length, 6);
     const bad = await s.request(3, 'tools/list', { _meta: { 'io.modelcontextprotocol/protocolVersion': '1900-01-01' } });
     assert.equal(bad.error.code, -32022);
     assert.equal(bad.error.data.requested, '1900-01-01');
