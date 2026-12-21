@@ -1,0 +1,326 @@
+# Dependency / file → canonical technology name, used by `dossier github sync` to derive a
+# repo's stack from its manifests (scripts/lib/github-evidence.mjs). Only names listed here
+# become stack items — unknown dependencies are kept in the evidence file but never surface
+# as tech. Keys are lower-case package names; a trailing `*` matches a prefix.
+# Several keys may map to the same name. Extend freely; keep names as a resume would write them.
+
+npm:
+  next: Next.js
+  react: React
+  react-dom: React
+  react-native: React Native
+  expo: Expo
+  vue: Vue.js
+  nuxt: Nuxt
+  svelte: Svelte
+  "@sveltejs/kit": SvelteKit
+  "@angular/core": Angular
+  solid-js: SolidJS
+  astro: Astro
+  vite: Vite
+  typescript: TypeScript
+  tailwindcss: Tailwind CSS
+  "@mui/material": Material UI
+  "@chakra-ui/react": Chakra UI
+  "@radix-ui/*": Radix UI
+  shadcn: shadcn/ui
+  framer-motion: Framer Motion
+  three: Three.js
+  d3: D3.js
+  recharts: Recharts
+  chart.js: Chart.js
+  redux: Redux
+  "@reduxjs/toolkit": Redux
+  zustand: Zustand
+  "@tanstack/react-query": TanStack Query
+  swr: SWR
+  graphql: GraphQL
+  "@apollo/client": Apollo GraphQL
+  "@apollo/server": Apollo GraphQL
+  express: Express
+  fastify: Fastify
+  koa: Koa
+  "@nestjs/core": NestJS
+  hono: Hono
+  socket.io: Socket.IO
+  ws: WebSockets
+  prisma: Prisma
+  "@prisma/client": Prisma
+  drizzle-orm: Drizzle ORM
+  mongoose: MongoDB
+  mongodb: MongoDB
+  pg: PostgreSQL
+  postgres: PostgreSQL
+  mysql2: MySQL
+  redis: Redis
+  ioredis: Redis
+  "@supabase/supabase-js": Supabase
+  firebase: Firebase
+  firebase-admin: Firebase
+  "@aws-sdk/*": AWS
+  aws-sdk: AWS
+  "@azure/*": Azure
+  "@google-cloud/*": Google Cloud
+  "@vercel/*": Vercel
+  stripe: Stripe
+  next-auth: NextAuth.js
+  "@auth/core": Auth.js
+  "@clerk/*": Clerk
+  zod: Zod
+  "@anthropic-ai/sdk": Claude API
+  "@anthropic-ai/claude-agent-sdk": Claude Agent SDK
+  "@anthropic-ai/claude-code": Claude Code
+  openai: OpenAI API
+  "@google/generative-ai": Gemini API
+  "@google/genai": Gemini API
+  ai: Vercel AI SDK
+  "@ai-sdk/*": Vercel AI SDK
+  langchain: LangChain
+  "@langchain/*": LangChain
+  "@langchain/langgraph": LangGraph
+  llamaindex: LlamaIndex
+  "@modelcontextprotocol/sdk": Model Context Protocol (MCP)
+  "@pinecone-database/pinecone": Pinecone
+  "@qdrant/js-client-rest": Qdrant
+  chromadb: ChromaDB
+  "@tensorflow/tfjs": TensorFlow.js
+  jest: Jest
+  vitest: Vitest
+  mocha: Mocha
+  "@playwright/test": Playwright
+  playwright: Playwright
+  cypress: Cypress
+  "@testing-library/react": React Testing Library
+  storybook: Storybook
+  eslint: ESLint
+  electron: Electron
+  "@tauri-apps/api": Tauri
+  webpack: Webpack
+  "@opentelemetry/*": OpenTelemetry
+  "@sentry/*": Sentry
+  "@dynatrace/*": Dynatrace
+
+pypi:
+  fastapi: FastAPI
+  flask: Flask
+  django: Django
+  djangorestframework: Django REST Framework
+  starlette: Starlette
+  uvicorn: Uvicorn
+  pydantic: Pydantic
+  sqlalchemy: SQLAlchemy
+  alembic: Alembic
+  psycopg2: PostgreSQL
+  psycopg2-binary: PostgreSQL
+  psycopg: PostgreSQL
+  asyncpg: PostgreSQL
+  pymongo: MongoDB
+  motor: MongoDB
+  redis: Redis
+  celery: Celery
+  streamlit: Streamlit
+  gradio: Gradio
+  numpy: NumPy
+  pandas: pandas
+  polars: Polars
+  scipy: SciPy
+  scikit-learn: scikit-learn
+  sklearn: scikit-learn
+  matplotlib: Matplotlib
+  seaborn: Seaborn
+  plotly: Plotly
+  torch: PyTorch
+  pytorch-lightning: PyTorch Lightning
+  lightning: PyTorch Lightning
+  tensorflow: TensorFlow
+  keras: Keras
+  jax: JAX
+  xgboost: XGBoost
+  lightgbm: LightGBM
+  transformers: Hugging Face Transformers
+  datasets: Hugging Face Datasets
+  sentence-transformers: Sentence Transformers
+  huggingface-hub: Hugging Face
+  opencv-python: OpenCV
+  opencv-python-headless: OpenCV
+  spacy: spaCy
+  nltk: NLTK
+  anthropic: Claude API
+  claude-agent-sdk: Claude Agent SDK
+  openai: OpenAI API
+  google-generativeai: Gemini API
+  google-genai: Gemini API
+  langchain: LangChain
+  langchain-*: LangChain
+  langgraph: LangGraph
+  llama-index: LlamaIndex
+  llama-index-*: LlamaIndex
+  crewai: CrewAI
+  autogen: AutoGen
+  pyautogen: AutoGen
+  dspy: DSPy
+  dspy-ai: DSPy
+  mcp: Model Context Protocol (MCP)
+  fastmcp: Model Context Protocol (MCP)
+  litellm: LiteLLM
+  chromadb: ChromaDB
+  qdrant-client: Qdrant
+  pinecone-client: Pinecone
+  pinecone: Pinecone
+  faiss-cpu: FAISS
+  faiss-gpu: FAISS
+  pgvector: pgvector
+  weaviate-client: Weaviate
+  mlflow: MLflow
+  wandb: Weights & Biases
+  ray: Ray
+  pyspark: Apache Spark
+  databricks-sdk: Databricks
+  databricks-connect: Databricks
+  apache-airflow: Apache Airflow
+  dbt-core: dbt
+  kafka-python: Apache Kafka
+  confluent-kafka: Apache Kafka
+  boto3: AWS
+  azure-*: Azure
+  google-cloud-*: Google Cloud
+  firebase-admin: Firebase
+  supabase: Supabase
+  pytest: pytest
+  playwright: Playwright
+  selenium: Selenium
+  beautifulsoup4: Beautiful Soup
+  scrapy: Scrapy
+  httpx: HTTPX
+  opentelemetry-*: OpenTelemetry
+  sentry-sdk: Sentry
+  jupyter: Jupyter
+  notebook: Jupyter
+  jupyterlab: Jupyter
+
+go:
+  github.com/gin-gonic/gin: Gin
+  github.com/labstack/echo*: Echo
+  github.com/gofiber/fiber*: Fiber
+  github.com/gorilla/mux: Gorilla Mux
+  github.com/gorilla/websocket: WebSockets
+  github.com/go-chi/chi*: chi
+  gorm.io/gorm: GORM
+  github.com/jackc/pgx*: PostgreSQL
+  github.com/lib/pq: PostgreSQL
+  go.mongodb.org/mongo-driver: MongoDB
+  github.com/redis/go-redis*: Redis
+  github.com/go-redis/redis*: Redis
+  github.com/aws/aws-sdk-go*: AWS
+  cloud.google.com/go*: Google Cloud
+  firebase.google.com/go*: Firebase
+  github.com/azure/azure-sdk-for-go*: Azure
+  google.golang.org/grpc: gRPC
+  github.com/golang-jwt/jwt*: JWT
+  github.com/spf13/cobra: Cobra
+  github.com/stretchr/testify: testify
+  k8s.io/client-go: Kubernetes
+  github.com/anthropics/anthropic-sdk-go: Claude API
+  github.com/openai/openai-go: OpenAI API
+  github.com/sashabaranov/go-openai: OpenAI API
+
+cargo:
+  tokio: Tokio
+  axum: Axum
+  actix-web: Actix Web
+  rocket: Rocket
+  serde: Serde
+  sqlx: SQLx
+  diesel: Diesel
+  tauri: Tauri
+  wasm-bindgen: WebAssembly
+  bevy: Bevy
+  clap: clap
+
+maven:
+  spring-boot-starter*: Spring Boot
+  spring-boot: Spring Boot
+  spring-web*: Spring
+  hibernate-core: Hibernate
+  junit-jupiter*: JUnit
+  junit: JUnit
+  mockito-core: Mockito
+  lombok: Lombok
+  postgresql: PostgreSQL
+  h2: H2 Database
+  gson: Gson
+  jackson-databind: Jackson
+
+docker:
+  postgres: PostgreSQL
+  postgis: PostGIS
+  pgvector: pgvector
+  mysql: MySQL
+  mariadb: MariaDB
+  mongo: MongoDB
+  redis: Redis
+  rabbitmq: RabbitMQ
+  kafka: Apache Kafka
+  cp-kafka: Apache Kafka
+  zookeeper: Apache ZooKeeper
+  elasticsearch: Elasticsearch
+  opensearch: OpenSearch
+  nginx: Nginx
+  traefik: Traefik
+  minio: MinIO
+  qdrant: Qdrant
+  chroma: ChromaDB
+  weaviate: Weaviate
+  ollama: Ollama
+  grafana: Grafana
+  prometheus: Prometheus
+  jaeger: Jaeger
+  all-in-one: Jaeger
+  keycloak: Keycloak
+  localstack: LocalStack
+
+# Files or directories present at the repo root or one level down.
+files:
+  Dockerfile: Docker
+  "*.dockerfile": Docker
+  docker-compose.yml: Docker Compose
+  docker-compose.yaml: Docker Compose
+  compose.yml: Docker Compose
+  compose.yaml: Docker Compose
+  "*.tf": Terraform
+  vercel.json: Vercel
+  netlify.toml: Netlify
+  fly.toml: Fly.io
+  render.yaml: Render
+  railway.json: Railway
+  railway.toml: Railway
+  firebase.json: Firebase
+  app.yaml: Google App Engine
+  cloudbuild.yaml: Google Cloud Build
+  azure-pipelines.yml: Azure Pipelines
+  Chart.yaml: Helm
+  skaffold.yaml: Skaffold
+  serverless.yml: Serverless Framework
+  tsconfig.json: TypeScript
+  "*.ipynb": Jupyter
+  dbt_project.yml: dbt
+  .gitlab-ci.yml: GitLab CI
+  Jenkinsfile: Jenkins
+
+dirs:
+  .github/workflows: GitHub Actions
+  k8s: Kubernetes
+  kubernetes: Kubernetes
+  helm: Helm
+  terraform: Terraform
+  prisma: Prisma
+  supabase: Supabase
+  .devcontainer: Dev Containers
+
+# GitHub Linguist language name → canonical name (others are kept as-is). Languages under
+# 5% of a repo's bytes never become stack items.
+languages:
+  HCL: Terraform
+  Dockerfile: Docker
+  Jupyter Notebook: Jupyter
+  Vue: Vue.js

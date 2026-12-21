@@ -1,0 +1,161 @@
+# dossier writing linter — default rules (scripts/lib/lint.mjs, design v0.3 §6.2).
+#
+# Runs on CV bullets, the summary and the cover-letter body. Warnings are reported; errors
+# (placeholders) block `dossier build` / `letter`. A clean lint does NOT prove a text is
+# honest — the truth guardrails and the reviewer do that.
+#
+# Override or extend per user in <workspace>/profile/lint-rules.yaml, e.g.
+#
+#   disable: [em_dash_density]          # switch rules off
+#   rules:
+#     banned_lexicon:
+#       add: [synergise, "move the needle"]
+#       remove: [robust]                # by term
+#     uniform_length: { min_cv: 0.10 }  # change a threshold
+#     placeholders: { severity: warning }
+#
+# Lists can also be replaced wholesale by giving the list itself (`terms: [...]`).
+# `applies_to` limits a rule to bullet | summary | letter.
+#
+# Evidence: non-generative writing help raised hiring probability by 8% in an RCT of ~500k
+# jobseekers (NBER w30886) — Evidence-backed for writing quality. The AI-voice tells
+# (buzzwords, identical bullet structure, context-free numbers, placeholders) come from
+# recruiter surveys (Jobscan) — Plausible.
+
+version: 1
+
+rules:
+  placeholders:
+    severity: error
+    applies_to: [bullet, summary, letter]
+    message: "leftover placeholder"
+    patterns:
+      - '\[[^\]\n]{0,40}\]'                  # [X], [Company], [number]
+      - '\b(?:TODO|TBD|FIXME|XXX)\b'
+      - '\b[Ll]orem [Ii]psum\b'
+      - '\b(?:X{1,3}|N{1,2})\s?%'              # XX%, N%
+      - '[$€£]\s?X+\b'                         # $X, €XX
+      - '\b(?:X|N)\+?\s(?:years?|users|customers|teams|people)\b'
+      - '<[A-Za-z][^<>\n]{0,40}>'              # <company name>
+      - '\{\{[^}]*\}\}'                        # {{name}}
+      - '\?\?\?'
+
+  banned_lexicon:
+    severity: warning
+    applies_to: [bullet, summary, letter]
+    message: "AI-voice / buzzword"
+    # Strings, or {term, except_before: [...]} for words that are fine in a technical phrase.
+    terms:
+      - spearheaded
+      - spearheading
+      - spearhead
+      - orchestrated
+      - leveraged
+      - leveraging
+      - leverage
+      - synergy
+      - synergies
+      - delve
+      - delved
+      - delving
+      - results-driven
+      - passionate
+      - passionately
+      - cutting-edge
+      - seamless
+      - seamlessly
+      - { term: robust, except_before: [statistics, statistical, regression, estimator, estimators, estimation, optimization, optimisation, control, standard] }
+      - { term: dynamic, except_before: [pricing, programming, typing, analysis, range, routing, batching, graph, graphs, linking, memory, allocation, dispatch, scheduling, shapes, quantization] }
+      - innovative
+      - high-quality
+      - comprehensive
+      - { term: advanced, except_before: [degree, diploma, certificate, course, courses, level, placement, mathematics, statistics, standing] }
+      - utilize
+      - utilized
+      - utilizing
+      - utilise
+      - utilised
+      - utilising
+      - proven track record
+      - in today's fast-paced
+      - fast-paced environment
+      - tapestry
+      - meticulous
+      - meticulously
+      - visionary
+      - game-changer
+      - game-changing
+      - best-in-class
+      - world-class
+      - state-of-the-art
+      - detail-oriented
+      - self-starter
+      - team player
+      - go-getter
+      - thought leader
+      - holistic
+      - paradigm shift
+      - transformative
+      - pivotal
+      - testament to
+      - ever-evolving
+      - multifaceted
+      - honed
+      - thrilled
+      - I am writing to express
+      - I am excited to apply
+      - perfect fit
+      - hit the ground running
+
+  weak_phrases:
+    severity: warning
+    applies_to: [bullet]
+    message: "weak bullet phrasing (writing-rules §3)"
+    terms:
+      - responsible for
+      - helped with
+      - worked on
+      - duties included
+      - tasked with
+
+  first_person:
+    severity: warning
+    applies_to: [bullet, summary]
+    message: "first person in a resume bullet or summary (writing-rules §3–4)"
+    pattern: '\b(?:I|[Mm]e|[Mm]y|[Mm]ine|[Ww]e|[Oo]ur|[Uu]s)\b'   # case-sensitive: "US" is a country
+
+  repeated_opening_verb:
+    severity: warning
+    applies_to: [bullet]
+    message: "same opening verb on several bullets"
+    min_count: 3          # ≥ 3 bullets starting with the same word
+
+  uniform_length:
+    severity: warning
+    applies_to: [bullet]
+    message: "uniform AI rhythm: bullet lengths barely vary"
+    min_bullets: 6
+    min_cv: 0.15          # coefficient of variation of word counts
+
+  bullet_length:
+    severity: warning
+    applies_to: [bullet]
+    message: "bullet is too long (writing-rules §3: ≈ 15–35 words)"
+    max_words: 40
+
+  context_free_numbers:
+    severity: warning
+    applies_to: [bullet, summary, letter]
+    message: "percentage or multiplier without a concrete measure or baseline"
+    window_before: 5
+    window_after: 3
+    # Any of these in the same sentence gives the number a baseline.
+    baseline_markers: ['\bfrom\b[^.;]{0,40}\bto\b', '\bvs\.?\b', '\bversus\b', '\bcompared\b', '\bbaseline\b', '\bthan\b', '\d+\s+(?:of|out of)\s+\d+', '→', '->']
+    vague_nouns: [efficiency, performance, productivity, engagement, satisfaction, results, outcomes, quality, effectiveness, impact, success, growth, improvement, improvements, increase, decrease, reduction, gains, value, roi, kpis, kpi, metrics, overall, operations, processes]
+
+  em_dash_density:
+    severity: warning
+    applies_to: [bullet, letter]
+    message: "em-dash density (an AI-voice tell)"
+    max_per_bullet: 1          # average over all bullets
+    max_per_100_words: 1.5     # letter body
