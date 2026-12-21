@@ -67,6 +67,11 @@ const LARGE_HIDDEN_CHARS = 2000;
 const LARGE_HIDDEN_SHARE = 0.3;
 const LARGE_HIDDEN_MIN = 200; // a share alone never flags a short passage in a short posting
 
+// Hidden text goes back into the HTML inside its marker paragraph, and that HTML is decoded
+// again later: escape it so it decodes exactly once (else "&amp;#10;" would become a newline
+// and split the rest off the marker line, keeping it in the posting).
+const inert = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\s+/g, ' ');
+
 const plainText = (html) => decodeEntities(String(html).replace(/<[^>]+>/g, ' ')).replace(/[⟦⟧]/g, '').replace(/\s+/g, ' ').trim();
 
 /**
@@ -90,10 +95,10 @@ export function stripHiddenHtml(html, { total = null } = {}) {
     if (text.length > LARGE_HIDDEN_CHARS || (text.length > LARGE_HIDDEN_MIN && text.length > LARGE_HIDDEN_SHARE * docChars)) {
       flagged.push({ reason: open.reason, chars: text.length, text: text.slice(0, 300) });
       removed.push({ reason: open.reason, text, large: true });
-      out += `<p>${LARGE_HIDDEN_MARK}:${open.reason}:${text.length}⟧ ${text.replace(/</g, '‹').replace(/>/g, '›')}</p>`;
+      out += `<p>${LARGE_HIDDEN_MARK}:${open.reason}:${text.length}⟧ ${inert(text)}</p>`;
     } else if (text) {
       removed.push({ reason: open.reason, text });
-      out += `<p>${HIDDEN_MARK}:${open.reason}⟧ ${text.replace(/</g, '‹').replace(/>/g, '›')}</p>`;
+      out += `<p>${HIDDEN_MARK}:${open.reason}⟧ ${inert(text)}</p>`;
     }
     open = null;
   };
