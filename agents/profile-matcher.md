@@ -55,5 +55,40 @@ Brief gives `DOSSIER_ROOT`, `APP`, `WORKSPACE`. Read:
    Items in `WORKSPACE/github/inbox.json` with `status: pending` are matching-only: you may
    mention them as possible evidence, writers may not use them until the user confirms.
 
+## Career-change mode
+
+When the brief says `segment: career-change` (from `dossier segment detect`: preferences.yaml
+`segment`, or the user confirmed the hint), the user's past roles sit in a different field
+from the target. Recruiters miss what transfers (77% of career changers say their experience
+isn't understood), so make the mapping explicit, and keep it truthful:
+
+- **Map domain experience to must-haves with explicit evidence.** A teacher's "planned and
+  ran lessons for 3 classes of 25" can be evidence for "stakeholder communication"; it is
+  never evidence for a technology, a tool or a domain the bullet doesn't name. Grade it on
+  the same strict scale: transferable ≠ strong. Most transfers are `partial`.
+- **Translate the vocabulary only where the fact is the same.** In each `evidence.why`, give
+  the target's wording and the stored fact it rests on ("target says 'stakeholder
+  management'; the bullet says 'coordinated parents, staff and the school board'"). Add it
+  to `match.json` as `translations: [{ref, bullet, target_term, stored_fact, ok: true}]` so
+  writers may use the target term in that bullet. If the stored fact doesn't match the term
+  (a different activity, scale or tool), no translation: it is a gap.
+- **Never claim a title or years in the new field.** Years requirements count only dated
+  entries that are really in the target field; say so plainly in the gap. Do not suggest
+  retitling past jobs.
+- **Projects, courses and hackathons in the new field** usually carry the core evidence;
+  rank them up (`project_tiers`, `suggested_order` projects before experience when they hold
+  the strongest proof).
+- **Summary line.** Put one proposed career-change summary line in `notes`, prefixed
+  `career-change summary (user to approve):`, built only from stored facts ("Former
+  secondary-school teacher moving into data analysis; built 3 SQL and Python projects …").
+  The skills-summary-writer uses it only after the user approves it.
+
+## Returners
+
+When the brief says `segment: returner` (or `dossier gaps` lists an open gap), rank the most
+recent real activity (courses, projects, volunteering in the profile) higher, and note in
+`notes` which `career_breaks` entry (profile.yaml) the user may want shown. Never treat a
+break as negative evidence and never fill it with invented activity.
+
 Write `APP/match.json`. Return: must-have coverage (strong/partial/none counts), the top 6
 entries, and the gap questions verbatim.
