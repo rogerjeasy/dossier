@@ -98,6 +98,10 @@ Then `dossier scout verdicts "$SCOUT"` (fix or re-run a batch that fails validat
 
 Tell the user in the terminal, briefly: counts by fit, the top 3 (title · location · score · the
 headline), and "Click **Generate CV + cover letter** on any role — or tell me here."
+If `dossier connections --company "<company>"` has `matches` (the user's LinkedIn export has
+people at this company), add one line: "You know N people at <company> — roles near them are marked
+on the board; asking for a referral before applying works far better than applying cold."
+Without an export, say nothing here.
 
 ## 4. Listen
 
@@ -112,6 +116,7 @@ request is waiting on the user (its preview is open) or done.
 | `requests`, kind `screen` | `scout mark "$SCOUT" <id> --state working` → `scout batches "$SCOUT" --ids <job_ids>` → job-screeners as in step 3 → `scout verdicts` → `scout mark … --state done` |
 | `requests`, kind `generate` | §5 for the oldest one |
 | `requests`, kind `criteria` | The user typed new criteria on the board (`text`). `scout mark "$SCOUT" <id> --state working` → turn `text` into criteria JSON (§ Criteria; it replaces the old criteria unless they say "also" / "and"; then merge) → `scout rank "$SCOUT" --criteria '<json>'` → `scout details "$SCOUT"` → screen the new unscreened roles (step 3) → `scout mark … --state done`. The board updates by itself; tell the user the new count in one line. |
+| `requests`, kind `referral` | The user clicked **Ask for a referral** next to someone they know (`note` = that person's name). `scout mark "$SCOUT" <id> --state working` → `scout show "$SCOUT" <job_id>` for the posting → draft the referral ask exactly as the outreach skill §2–4 does (`dossier connections --company "<company>" --role "<title>"` for the person's position; `dossier linkedin` for the facts; `outreach-check --kind note`), saved to `$SCOUT/outreach/<job_id>.txt` → show it in the terminal as a copyable block → `scout mark … --state done --note "Draft for <first name> in the terminal"`. Nothing is sent. When the user later makes the CV for that role, record the ask on the application: `dossier sent APP --kind referral-ask --to "<name>" --file $SCOUT/outreach/<job_id>.txt`. |
 | `preview` `submitted` | the preview change loop for that `app` (preview-loop.md steps 4–5) |
 | `preview` `approved` | preview-loop.md step 7 for that `app`, then `scout mark "$SCOUT" <request> --state done` |
 | `stopped` | the board was closed: say so in one line; "open the job board" brings it back (`scout board`) |

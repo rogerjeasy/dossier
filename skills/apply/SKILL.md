@@ -37,7 +37,10 @@ as `APP` from now on.
 Show the user a 3-line digest: role @ company, location (+ region), posting language, cover
 letter status. Then `dossier spray-check --company "<company>" --exclude "$APP"`; if it
 returns a `warning` (many applications this week, or a repeat at this company within 90
-days), add it as one line — never block.
+days), add it as one line — never block. Then `dossier connections "$APP"`: if `ranked` has
+people (exact company match), add one line naming the best one or two — "You know Mia Lead
+(Head of ML) at Acme — a referral ask before you apply gets far more interviews; I can draft
+it once the CV is ready." No question, no block; skip silently when there is no export.
 
 ## 2. Match + GitHub scan — agents `profile-matcher` and `github-scout`, in parallel
 
@@ -145,7 +148,8 @@ interview-prep section of `report.md` and the ATS text preview `cv/extracted.txt
    applied (and how) and I'll track it" (**track** skill); "Want the interview pack?"
    (**interview** skill — generated automatically when the stage moves to interview); if
    `dossier connections "$APP"` finds people: "You know N people at <company> — want a
-   referral note?" (**outreach** skill).
+   referral note before you apply?" (**outreach** skill); otherwise, if the posting names a
+   contact (`posting_contacts`), offer a short note to them.
 5. Small changes later → the **revise** skill.
 6. The application form asks questions after the upload (rate, availability, portfolio,
    "why us?") → the **screening** skill: truthful drafts, the user's commitments left to them,

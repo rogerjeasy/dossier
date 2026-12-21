@@ -1,6 +1,6 @@
 ---
 name: outreach
-description: Draft truthful outreach for a dossier application and LinkedIn text — "who do I know at Acme?", "write a referral ask", "note to the recruiter", "follow-up email", "update my LinkedIn headline / About" — using the user's own LinkedIn export (Connections.csv, never scraped) and only facts from their profile and the posting; every draft is length-, truth- and lint-checked before they see it.
+description: Find warm paths and draft truthful outreach — "who do I know at Acme?", "where do I know people?", "write a referral ask", "note to the recruiter", "update my LinkedIn headline / About" — using the user's own LinkedIn export (Connections.csv, never scraped), contacts named in the posting, and only facts from their profile and the posting; ranks people by how close they are to the role, and checks every draft for length, truth and lint before the user sees it. Follow-up / thank-you / withdrawal emails belong to the track skill.
 ---
 
 # dossier: outreach
@@ -12,15 +12,29 @@ lookup outside their own export, no tracked links.
 
 ## 1. Who does the user know there?
 
-`dossier connections APP` (or `--company "Name"` without an application). It reads the
-newest `Connections*.csv` under `WORKSPACE/imports/` (LinkedIn → Settings → Data privacy →
-Get a copy of your data → Connections). If `source` is null, relay its `note` once and
-continue with a recruiter / hiring-manager note instead.
+Referrals are the strongest lever a job seeker has: referred candidates reach interviews far
+more often than cold applicants. So look before the user applies, not after.
 
-Show matches as `name — position (connected <date>)`, exact company matches first;
-`partial` matches ("Google Cloud" for "Google") are labelled "maybe". Prefer, in order: a
-connection in the hiring team's function, a recent connection, anyone else. Never guess
-anyone's email or role beyond the CSV.
+`dossier connections APP` (or `--company "Name" [--role "…"]` without an application). It reads
+the newest `Connections*.csv` under `WORKSPACE/imports/` (LinkedIn → Settings → Data privacy →
+Get a copy of your data → Connections). If `source` is null, relay its `note` once and
+continue with a recruiter / hiring-manager note instead. A `stale_note` (export > 90 days) is
+relayed once, as one line.
+
+Use `ranked` — the people at the company, best first for this role: `works in this area`
+(same function as the role; leaders in it first — possibly the hiring manager), `recruiting`,
+`leadership`, then anyone else; `partial` company matches ("Google Cloud" for "Google") are
+"maybe". Show the top 3 as `name — position · why (connected <date>)`. Never guess anyone's
+email or role beyond the CSV.
+
+`posting_contacts` are people or addresses the posting itself names ("Your contact: Jane
+Smith") — public, given by the employer: the natural addressee of a recruiter note. Save the
+person the user picks: `dossier contact APP add --name … --role … --source connection|posting`.
+
+**Across everything** — "where do I know people?", "who can refer me?": `dossier warm --text`
+lists every company in the user's applications and job boards where they know someone, best
+people first, with what to do (ask before applying / already asked). It also says when the
+LinkedIn headline/About drafts are older than the profile.
 
 ## 2. Drafts (≤ 120 words each, resume language unless the user asks otherwise)
 
@@ -29,7 +43,7 @@ anyone's email or role beyond the CSV.
 | Referral ask | a connection at the company | 1 line of real context (how they know each other only if the user says), the role + link, 1–2 proof points, an easy out ("no worries if not") |
 | Recruiter / hiring-manager note | no connection, or in addition | role, 2 proof points matched to the top must-haves, one specific fact about the team from the posting |
 | LinkedIn invitation note | The user wants to connect first | ≤ 200 characters (`--kind invite`) |
-| Follow-up | board says "follow up?" and the user asks | short, references the application date from status.json |
+| Follow-up / thank-you / withdrawal | — | track skill § Follow-through (`dossier followup-facts`) |
 
 Facts: **only** from the profile (`dossier linkedin APP` prints them) and the posting
 (`APP/job.json`, `APP/job.md`). No invented shared history, no numbers or technologies the
@@ -65,5 +79,6 @@ the word is the posting's own. Show them the drafts with their character/word co
 
 Drafts in a copyable block each, the person each one is for, and one line on what to do
 next ("send the referral ask first; if no reply in a week, the recruiter note"). If the user
-says they sent a referral ask and then applied, record the route with the track skill:
-`dossier outcome APP applied --route referral`.
+says they sent the referral ask, record it — `dossier sent APP --kind referral-ask --to "<name>"
+--file APP/outreach/note.txt` — the follow-up agenda then nudges after 5 days if nothing came
+back. When they apply after a referral: `dossier outcome APP applied --route referral`.

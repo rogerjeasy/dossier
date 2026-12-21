@@ -52,6 +52,9 @@ If you try `apply` or `scout` before setting up, dossier notices and runs setup 
   optional. Store only what you want; dossier asks per application whether to show them,
   following the country's conventions.
 - Private GitHub repositories are never named or linked on a CV or letter (hard check).
+- dossier never sends, posts or submits anything: you send every email and note yourself.
+  Your mail is read only if you've connected a mail connector to your assistant and ask it to
+  check for replies, and every update from an email waits for your yes.
 
 ```
 /dossier:apply https://jobs.example.com/ai-engineer-zurich
@@ -94,9 +97,20 @@ their site** and **I applied** (recorded on the tracker).
   AI-voice tells — rules you can edit in YAML.
 - **Parses cleanly everywhere.** Dates on the title line, "Title, Team", no text glued across
   page breaks, standard headings — checked in `pdftotext -layout`, `-raw` and plain.
+- **Warm paths first.** Referred candidates get interviews far more often than cold
+  applicants, so dossier checks your own LinkedIn export (never scraped) against every role
+  you scout or apply to. It shows who you know there, ranked by how close they are to the
+  team, marks those roles on the job board with an **Ask for a referral** button, and drafts
+  the ask before you apply.
+- **Follow-through, not silence.** Contacts per application, a follow-up agenda (a nudge
+  after a week, at most two, a thank-you note the day of an interview, "probably closed?"
+  after 30 quiet days), drafts in the application's language, and a copy of everything you
+  sent. A one-line reminder appears when a session starts and something is due. Paste an
+  employer email (or let Claude read your mail if you've connected it) and it proposes the
+  tracker update for you to confirm.
 - **After the PDF.** Application tracker with your own interview rates, interview pack
-  ("defend every bullet", STAR story bank), referral notes from your LinkedIn export,
-  LinkedIn headline/About, JSON Resume import/export, and an MCP server.
+  ("defend every bullet", STAR story bank), LinkedIn headline/About, JSON Resume
+  import/export, and an MCP server.
 
 ## What it does
 
@@ -202,9 +216,9 @@ through a fact review, and (for Codex) installs the agent roles into `~/.codex/a
 | `revise` | "swap the RAG project for my chatbot", "make it 1 page", "French version" |
 | `cover-letter` | letter for an existing application or a new posting |
 | `sync` | "dossier sync", "what's new on my GitHub" — inbox of new/changed repos → profile entries |
-| `track` | "I applied", "I got an interview at X", "status" — pipeline board and your own rates |
+| `track` | "I applied", "interview at X on Tuesday", "status", "follow-ups", "draft the thank-you", "check my email for replies" — board, follow-up agenda, drafts, your own rates |
 | `interview` | interview pack for an application: defend every bullet, STAR stories, knockout answers |
-| `outreach` | referral / recruiter notes from your LinkedIn export, LinkedIn headline and About |
+| `outreach` | "who do I know at X?", "where do I know people?" — warm paths ranked per role, referral / recruiter notes, LinkedIn headline and About |
 | `screening` | the questions the application form asks — portfolio, teaching, "why us?" drafted from your profile; rate and yes/no commitments left to you |
 
 ### Keeping GitHub fresh

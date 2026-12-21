@@ -277,6 +277,9 @@ are printed by the renderer in `lang` — `subject` holds only the subject itsel
 - `knockout: {notice_period, earliest_start, relocation, remote, salary, hourly_rate}` —
   salary and hourly rate are only ever the user's own stored figures (`"…"` or
   `{by_country: {CH: "…"}, default: …}`). Read by the interview and screening skills.
+- `followups: {first_after: 7, then_every: 7, max: 2, close_after: 30, thank_you_within: 2,
+  referral_wait: 5, reminders: true}` — the follow-up cadence (days) and the session-start
+  reminder (track skill § Follow-through). Any key may be left out.
 
 **answers.json** — `user_edits: {"<ref>.<bullet_id>": "text"}` (letter: `"letter.pN"`):
 The user's own wording from the preview or the terminal. Trusted as their statement (tech /
@@ -310,8 +313,13 @@ target: {doc: cv|letter, entry_id, bullet_id, line_text, page, bbox}, text, at, 
 
 **APP/status.json** (track skill) — `{stage: drafted|applied|screen|interview|offer|rejected|
 ghosted|withdrawn, route: career-site|job-board|referral|recruiter|other|null, history:
-[{stage, at, note?}], variant: {cv_sha, coverage_band, pages, letter, lang, at} | null}`;
-no file = drafted. `variant` is recorded by `finalize`.
+[{stage, at, on?, note?}], variant: {cv_sha, coverage_band, pages, letter, lang, at} | null,
+contacts?: [{id, name?, role?, email?, url?, source: user|connection|posting, note?, added}],
+sent?: [{kind: referral-ask|follow-up|thank-you|withdrawal|other, at, to?, file?, note?}],
+snooze_until?: YYYY-MM-DD}`; no file = drafted. `variant` is recorded by `finalize`. `on` = the
+day of the call / interview (`--on`); `at` = when it was recorded. `sent[].file` is a copy of
+exactly what was sent, under `APP/outreach/sent/`. Any new stage or sent item ends a snooze.
+`<workspace>/applications/.digest.json` remembers what the session-start reminder last showed.
 
 **APP/interview.md** + **`<workspace>/profile/stories.yaml`** (interview skill) —
 `{version: 1, stories: [{id, title, lang, refs: ["section:id[#bullet]"], situation, task,
