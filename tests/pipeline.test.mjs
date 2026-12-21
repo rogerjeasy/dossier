@@ -100,7 +100,7 @@ test('French resume renders French section titles and dates', opts, () => {
 });
 
 test('letter renders in every style on one page', opts, () => {
-  for (const style of ['ch', 'dach-din5008', 'fr-formal', 'anglo']) {
+  for (const style of ['ch', 'dach-din5008', 'fr-formal', 'it-formal', 'anglo']) {
     const app = freshApp();
     const p = path.join(app, 'letter.json');
     const l = JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -123,13 +123,15 @@ test('letter truth check flags an invented claim', opts, () => {
   assert.ok(r.errors.some((e) => e.includes('"300"')));
 });
 
-const SOURCE = path.resolve(root, '..', 'Resume_SE_Python_With_Hackathons_Inter_AMZ');
-test('importer reads a real Awesome-CV folder including commented entries', { skip: fs.existsSync(SOURCE) ? false : 'source folder not present' }, () => {
+// Optional: point DOSSIER_SAMPLE_CV at a real Awesome-CV folder (with commented-out entries
+// and a Python skill) to exercise the importer on it.
+const SOURCE = process.env.DOSSIER_SAMPLE_CV ? path.resolve(process.env.DOSSIER_SAMPLE_CV) : null;
+test('importer reads a real Awesome-CV folder including commented entries', { skip: SOURCE && fs.existsSync(SOURCE) ? false : 'set DOSSIER_SAMPLE_CV to an Awesome-CV folder' }, () => {
   const r = importFolder(SOURCE);
   const entries = r.records.filter((x) => x.kind === 'entry');
   assert.ok(entries.length > 10);
   assert.ok(entries.some((e) => e.commented));
   assert.ok(r.records.some((x) => x.kind === 'skill' && x.items.includes('Python')));
   assert.ok(!entries.some((e) => !e.title && !e.position && !e.items.length), 'empty placeholder entries are skipped');
-  assert.equal(r.header.name[0].value, 'the user');
+  assert.ok(String(r.header.name?.[0]?.value ?? '').trim(), 'the header name is read');
 });
