@@ -1,7 +1,10 @@
 // Scout folders: WORKSPACE/scouts/<company-slug>/
 //   scout.json      source URL, adapter, scan history
 //   listings.json   every open role seen (first_seen / last_seen / open)
-//   jobs/<id>.md    full posting text (fetched for the shortlist)
+//   jobs/<id>.md    full posting text (fetched for the shortlist), hidden text and
+//                   instruction-like lines removed (legit.mjs cleanPosting)
+//   jobs/<id>.removed.json  what was removed from it, when anything was
+//   legit.json      ghost / scam / hard-gate signals for the roles on the board
 //   rank.json       deterministic pre-scores
 //   screen/*.json   job-screener verdicts (merged by id; newest file wins)
 //   board/requests.json  generate-CV requests from the board page + their progress
@@ -10,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readJsonIf, slugify } from '../util.mjs';
 import { withLock, writeJsonAtomic, pidAlive } from '../preview/store.mjs';
+import { cleanPosting } from '../legit.mjs';
 
 export const REQUEST_STATES = ['queued', 'working', 'review', 'done', 'failed', 'cancelled'];
 export const ACTIVE = new Set(['queued', 'working', 'review']);
@@ -25,6 +29,7 @@ export const scoutPaths = (dir) => ({
   scout: path.join(dir, 'scout.json'),
   listings: path.join(dir, 'listings.json'),
   rank: path.join(dir, 'rank.json'),
+  legit: path.join(dir, 'legit.json'),
   jobs: path.join(dir, 'jobs'),
   screen: path.join(dir, 'screen'),
   digest: path.join(dir, 'profile-digest.json'),
@@ -98,14 +103,63 @@ export function jobText(dir, item) {
   return item.description ?? null;
 }
 
+export const removedFile = (dir, id) => path.join(scoutPaths(dir).jobs, `${safeId(id)}.removed.json`);
+
+/** What cleanPosting took out of a job's text ([] when nothing). */
+export function readRemoved(dir, id) {
+  return readJsonIf(removedFile(dir, id))?.removed ?? [];
+}
+
+/**
+ * Write jobs/<id>.md. The text every agent reads is cleaned first: hidden text, invisible
+ * characters and instruction-like lines aimed at AI tools are removed, and listed in
+ * jobs/<id>.removed.json (the header says so), never dropped silently.
+ */
 export function writeJobFile(dir, item, text, { method = 'api', now = new Date().toISOString().slice(0, 10) } = {}) {
   const f = jobFile(dir, item.id);
   fs.mkdirSync(path.dirname(f), { recursive: true });
+  const { text: clean, removed } = cleanPosting(text);
   const head = [`Source: ${item.url}`, `Method: ${method}`, `Fetched: ${now}`,
     `Title: ${item.title}`, `Location: ${item.location?.text ?? ''}`, ...(item.department ? [`Department: ${item.department}`] : []),
-    ...(item.seniority ? [`Level: ${item.seniority}`] : []), ...(item.apply_url ? [`Apply: ${item.apply_url}`] : [])].join('\n');
-  fs.writeFileSync(f, `${head}\n\n${String(text).trim()}\n`);
+    ...(item.seniority ? [`Level: ${item.seniority}`] : []), ...(item.apply_url ? [`Apply: ${item.apply_url}`] : []),
+    ...removedHeader(dir, item.id, removed), CHECKED].join('\n');
+  fs.writeFileSync(f, `${head}\n\n${clean.trim()}\n`);
+  saveRemoved(dir, item.id, removed);
   return f;
+}
+
+const CHECKED = 'Legit: checked';
+function removedHeader(dir, id, removed) {
+  if (!removed.length) return [];
+  const big = removed.filter((r) => r.kind === 'large-hidden').length;
+  const cut = removed.length - big;
+  const parts = [
+    cut ? `${cut} hidden or instruction-like passage${cut === 1 ? '' : 's'}` : null,
+    big ? `${big} large hidden block${big === 1 ? '' : 's'} kept in the text — check ${big === 1 ? 'it' : 'them'}` : null,
+  ].filter(Boolean);
+  return [`Removed: ${parts.join('; ')} (see ${path.basename(removedFile(dir, id))})`];
+}
+function saveRemoved(dir, id, removed) {
+  if (removed.length) fs.writeFileSync(removedFile(dir, id), `${JSON.stringify({ id, removed }, null, 2)}\n`);
+  else fs.rmSync(removedFile(dir, id), { force: true });
+}
+
+/**
+ * A job file saved by hand (a posting read in a browser) hasn't been cleaned yet: clean it in
+ * place, keeping its header. Returns true when the file changed.
+ */
+export function ensureCleanJobFile(dir, id) {
+  const f = jobFile(dir, id);
+  if (!fs.existsSync(f)) return false;
+  const t = fs.readFileSync(f, 'utf8');
+  const i = t.indexOf('\n\n');
+  const head = i >= 0 ? t.slice(0, i) : '';
+  if (head.split('\n').includes(CHECKED)) return false;
+  const { text: clean, removed } = cleanPosting(i >= 0 ? t.slice(i + 2) : t);
+  const lines = head ? head.split('\n').filter((l) => !/^Removed: /.test(l)) : [];
+  fs.writeFileSync(f, `${[...lines, ...removedHeader(dir, id, removed), CHECKED].join('\n')}\n\n${clean.trim()}\n`);
+  saveRemoved(dir, id, removed);
+  return true;
 }
 
 // ------------------------------------------------------------------ verdicts
