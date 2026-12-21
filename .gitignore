@@ -1,0 +1,17 @@
+node_modules/
+.DS_Store
+*.log
+
+# Personal data never belongs in this repo. dossier keeps each user's profile, applications
+# and job scans in their own workspace (default ~/dossier-workspace), outside the plugin.
+# These patterns are a safety net in case one ends up here anyway.
+workspace/
+dossier-workspace/
+applications/
+scouts/
+imports/
+.playwright-mcp/
+/profile.yaml
+/profile/
+*.pdf
+!tests/fixtures/**
