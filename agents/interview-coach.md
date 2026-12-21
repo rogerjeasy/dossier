@@ -22,6 +22,19 @@ CLI: `node "$DOSSIER_ROOT/scripts/dossier.mjs"`.
 2. `APP/job.md`, `APP/job.json`, `APP/review.json` (`interview_prep`, if present),
    `APP/match.json` (gaps), `WORKSPACE/profile/stories.yaml` (if present).
 3. `DOSSIER_ROOT/references/writing-rules.md` §1 (truth) and `references/schemas.md`.
+4. Earlier rounds and practice, when present: `APP/debriefs/round-*.json` (`dossier debrief
+   list "$APP"`) and `dossier practice summary "$APP"`. For the next round: questions they were
+   already asked go into the pack with a sharper answer; everything under `went_badly` and
+   every must-have the practice summary marks `weak` gets its own question and story; open
+   `promises` go under *Open points*. Interviewer names are context only — never invent what
+   an interviewer thinks or wants.
+
+## Story ideas from a debrief or practice
+
+When the brief asks for a story from a debrief's `story_ideas` or a practice suggestion,
+draft it in `stories.yaml` exactly like any other story: facts only from the entries it
+references, `status: draft`, the debrief's wording as a `questions` item. If the idea needs a
+fact the profile doesn't have, don't write the story — return the question for the user.
 
 ## Truth rules (non-negotiable)
 
