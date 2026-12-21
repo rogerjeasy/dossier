@@ -8,11 +8,30 @@ export const SECTION_TITLES = {
 };
 
 export const LABELS = {
-  en: { permit: 'Permit', nationality: 'Nationality', born: 'Date of birth', marital: 'Marital status', tech: 'Tech', languages: 'Languages', workAuth: 'Work authorisation', page: 'page' },
-  fr: { permit: 'Permis', nationality: 'Nationalité', born: 'Date de naissance', marital: 'État civil', tech: 'Technologies', languages: 'Langues', workAuth: 'Autorisation de travail', page: 'page' },
-  de: { permit: 'Bewilligung', nationality: 'Nationalität', born: 'Geburtsdatum', marital: 'Zivilstand', tech: 'Technologien', languages: 'Sprachen', workAuth: 'Arbeitsbewilligung', page: 'Seite' },
-  it: { permit: 'Permesso', nationality: 'Nazionalità', born: 'Data di nascita', marital: 'Stato civile', tech: 'Tecnologie', languages: 'Lingue', workAuth: 'Permesso di lavoro', page: 'pagina' },
+  en: { permit: 'Permit', nationality: 'Nationality', born: 'Date of birth', marital: 'Marital status', tech: 'Tech', languages: 'Languages', workAuth: 'Work authorisation', page: 'page', subject: 'Subject', enclosures: 'Enclosures', coverLetter: 'Cover letter' },
+  fr: { permit: 'Permis', nationality: 'Nationalité', born: 'Date de naissance', marital: 'État civil', tech: 'Technologies', languages: 'Langues', workAuth: 'Autorisation de travail', page: 'page', subject: 'Objet', enclosures: 'Annexes', coverLetter: 'Lettre de motivation' },
+  de: { permit: 'Bewilligung', nationality: 'Nationalität', born: 'Geburtsdatum', marital: 'Zivilstand', tech: 'Technologien', languages: 'Sprachen', workAuth: 'Arbeitsbewilligung', page: 'Seite', subject: 'Betreff', enclosures: 'Anlagen', coverLetter: 'Motivationsschreiben' },
+  it: { permit: 'Permesso', nationality: 'Nazionalità', born: 'Data di nascita', marital: 'Stato civile', tech: 'Tecnologie', languages: 'Lingue', workAuth: 'Permesso di lavoro', page: 'pagina', subject: 'Oggetto', enclosures: 'Allegati', coverLetter: 'Lettera di presentazione' },
 };
+
+/**
+ * Data-protection consent line customary at the end of Italian CVs and letters (GDPR art. 13
+ * and D.Lgs. 196/2003). Shown when the country rule says `privacy_consent: expected`, or when
+ * the selection / letter gives its own text; `false` there turns it off.
+ */
+export const CONSENT = {
+  it: 'Autorizzo il trattamento dei miei dati personali ai sensi del Regolamento (UE) 2016/679 (GDPR) e del D.Lgs. 196/2003.',
+  en: 'I authorise the processing of my personal data pursuant to Regulation (EU) 2016/679 (GDPR) and Italian Legislative Decree 196/2003.',
+  fr: 'J\'autorise le traitement de mes données personnelles conformément au Règlement (UE) 2016/679 (RGPD) et au décret législatif italien 196/2003.',
+  de: 'Ich willige in die Verarbeitung meiner personenbezogenen Daten gemäss Verordnung (EU) 2016/679 (DSGVO) und dem italienischen Gesetzesdekret 196/2003 ein.',
+};
+
+export function consentText(rules, override, lang) {
+  if (override === false) return null;
+  if (typeof override === 'string' && override.trim()) return override.trim();
+  if (rules?.privacy_consent !== 'expected') return null;
+  return CONSENT[lang] ?? CONSENT.en;
+}
 
 export function sectionTitle(key, lang) {
   return (SECTION_TITLES[lang] ?? SECTION_TITLES.en)[key] ?? SECTION_TITLES.en[key] ?? key;
