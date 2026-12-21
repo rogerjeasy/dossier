@@ -129,8 +129,11 @@ function contextFreeNumbers(text, rule) {
  * ('summary' | 'headline' → summary, 'letter…' → letter, else a bullet '<ref>.<bullet_id>').
  * opts.exempt: text whose wording is not the candidate's (e.g. quotes the letter cites) —
  * a banned term that appears in it is not flagged.
+ * opts.lang: the text's language (en | fr | de | it …). A rule's `languages` limits its base
+ * `terms` / `pattern(s)` to those languages; `terms_by_lang` / `patterns_by_lang` add lists
+ * for one language. Without a lang every base list applies (and no per-language one).
  */
-export function lintTexts(items, { rules, exempt = '' } = {}) {
+export function lintTexts(items, { rules, exempt = '', lang = null } = {}) {
   rules = rules ?? loadLintRules();
   const findings = [];
   const add = (rule, ruleId, where, text, message, extra = {}) =>
@@ -144,10 +147,12 @@ export function lintTexts(items, { rules, exempt = '' } = {}) {
     const label = item.label ? `${item.label}: ` : '';
     for (const [id, rule] of Object.entries(rules)) {
       if (!applies(rule, kind)) continue;
+      const baseOk = !rule.languages || !lang || [].concat(rule.languages).includes(lang);
       // Term lists (banned_lexicon, weak_phrases, custom lexicons).
-      if (Array.isArray(rule.terms)) {
+      const terms = [...(baseOk && Array.isArray(rule.terms) ? rule.terms : []), ...(lang ? rule.terms_by_lang?.[lang] ?? [] : [])];
+      if (terms.length) {
         const seen = new Set();
-        for (const t of rule.terms) {
+        for (const t of terms) {
           const term = termOf(t);
           if (!term) continue;
           const re = termRegex(term);
@@ -163,7 +168,10 @@ export function lintTexts(items, { rules, exempt = '' } = {}) {
         }
       }
       // Pattern lists (placeholders, first_person, custom).
-      const patterns = [...(rule.patterns ?? []), ...(rule.pattern ? [rule.pattern] : [])];
+      const patterns = [
+        ...(baseOk ? [...(rule.patterns ?? []), ...(rule.pattern ? [rule.pattern] : [])] : []),
+        ...(lang ? rule.patterns_by_lang?.[lang] ?? [] : []),
+      ];
       if (patterns.length && !['context_free_numbers'].includes(id)) {
         const hit = new Set();
         for (const p of patterns) {
@@ -258,7 +266,7 @@ export function selectionItems(selection) {
 }
 
 export function lintSelection(selection, { rules } = {}) {
-  return lintTexts(selectionItems(selection), { rules });
+  return lintTexts(selectionItems(selection), { rules, lang: selection?.lang ?? null });
 }
 
 /**
@@ -268,7 +276,7 @@ export function lintSelection(selection, { rules } = {}) {
 export function lintLetter(letter, { rules } = {}) {
   const items = (letter?.paragraphs ?? []).map((p, i) => ({ where: 'letter', kind: 'letter', label: `paragraph ${i + 1}`, text: p }));
   const exempt = (letter?.sources ?? []).map((s) => s.quote ?? '').join('\n');
-  return lintTexts(items, { rules, exempt });
+  return lintTexts(items, { rules, exempt, lang: letter?.lang ?? null });
 }
 
 /** Combine several lint results (e.g. selection + letter) into one. */

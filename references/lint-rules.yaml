@@ -17,6 +17,12 @@
 # Lists can also be replaced wholesale by giving the list itself (`terms: [...]`).
 # `applies_to` limits a rule to bullet | summary | letter.
 #
+# Languages: the resume / letter language (`selection.lang`, `letter.lang`) is passed in.
+# `languages: [en]` limits a rule's base `terms` / `pattern(s)` to those languages;
+# `terms_by_lang` / `patterns_by_lang` add lists for one language (fr, de, it …). The English
+# lexicon applies to every language — anglicisms show up in French, German and Italian text
+# too. Overriding `terms_by_lang` replaces it (`add` / `remove` act on the base list).
+#
 # Evidence: non-generative writing help raised hiring probability by 8% in an RCT of ~500k
 # jobseekers (NBER w30886) — Evidence-backed for writing quality. The AI-voice tells
 # (buzzwords, identical bullet structure, context-free numbers, placeholders) come from
@@ -106,23 +112,113 @@ rules:
       - I am excited to apply
       - perfect fit
       - hit the ground running
+    # Recruiter clichés per language. Words that are also technical terms ("programmation
+    # dynamique", "dynamische Programmierung") are listed only as the cliché phrase.
+    terms_by_lang:
+      fr:
+        - passionné
+        - passionnée
+        - jeune et dynamique
+        - équipe dynamique
+        - force de proposition
+        - esprit d'équipe
+        - polyvalent
+        - polyvalente
+        - proactif
+        - proactive
+        - motivé
+        - motivée
+        - orienté résultats
+        - orientée résultats
+        - innovant
+        - innovante
+        - de pointe
+        - synergie
+        - synergies
+        - valeur ajoutée
+        - véritable atout
+        - solide expérience
+        - sens du relationnel
+        - je me permets de
+        - j'ai l'honneur de
+        - vif intérêt
+      de:
+        - leidenschaftlich
+        - teamfähig
+        - Teamplayer
+        - belastbar
+        - zielstrebig
+        - motiviert
+        - hochmotiviert
+        - kommunikationsstark
+        - lösungsorientiert
+        - ergebnisorientiert
+        - innovativ
+        - innovative
+        - zukunftsweisend
+        - ganzheitlich
+        - Synergie
+        - Synergien
+        - hohe Einsatzbereitschaft
+        - selbstständige Arbeitsweise
+        - hiermit bewerbe ich mich
+        - mit großem Interesse
+        - mit grossem Interesse
+      it:
+        - appassionato
+        - appassionata
+        - giovane e dinamico
+        - giovane e dinamica
+        - proattivo
+        - proattiva
+        - motivato
+        - motivata
+        - spirito di squadra
+        - orientato ai risultati
+        - orientata ai risultati
+        - innovativo
+        - innovativa
+        - all'avanguardia
+        - sinergia
+        - sinergie
+        - valore aggiunto
+        - forte motivazione
+        - a 360 gradi
+        - mettermi in gioco
+        - fare la differenza
+        - con la presente
+        - mi permetto di
 
   weak_phrases:
     severity: warning
     applies_to: [bullet]
     message: "weak bullet phrasing (writing-rules §3)"
+    languages: [en]
     terms:
       - responsible for
       - helped with
       - worked on
       - duties included
       - tasked with
+    terms_by_lang:
+      fr: [responsable de, chargé de, chargée de, participation à, travaillé sur, aidé à]
+      de: [verantwortlich für, zuständig für, mitgewirkt an, Mitarbeit an, Unterstützung bei, beteiligt an]
+      it: [responsabile di, responsabile del, responsabile della, incaricato di, incaricata di, partecipazione a, supporto nella, ho lavorato su]
 
   first_person:
     severity: warning
     applies_to: [bullet, summary]
     message: "first person in a resume bullet or summary (writing-rules §3–4)"
+    languages: [en]       # Italian "I" is an article ("I dati…"): English pronouns only for en
     pattern: '\b(?:I|[Mm]e|[Mm]y|[Mm]ine|[Ww]e|[Oo]ur|[Uu]s)\b'   # case-sensitive: "US" is a country
+    patterns_by_lang:
+      fr:
+        - '(?<!\p{L})(?:[Jj]e|[Mm]on|[Mm]a|[Mm]es|[Mm]oi|[Nn]ous|[Nn]otre|[Nn]os)(?!\p{L})'
+        - '(?<!\p{L})[Jj][''’](?=\p{L})'
+      de:
+        - '(?<!\p{L})(?:[Ii]ch|[Mm]ein(?:e|em|en|er|es)?|[Mm]ir|[Mm]ich|[Ww]ir|[Uu]ns(?:er(?:e|em|en|er|es)?)?)(?!\p{L})'
+      it:
+        - '(?<!\p{L})(?:[Ii]o|[Mm]io|[Mm]ia|[Mm]iei|[Mm]ie|[Nn]oi|[Nn]ostr[oaie]|[Hh]o)(?!\p{L})'
 
   repeated_opening_verb:
     severity: warning
