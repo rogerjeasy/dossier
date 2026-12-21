@@ -77,7 +77,16 @@ Other rules:
 - French: use stored `fr` variants first (skip ones listed in `weak`), otherwise translate the
   confirmed English bullet faithfully — same facts, same numbers. Typographic rules: space
   before `:` `;` `?` `!` is optional in Swiss French; be consistent.
-- German (only when the user chose it): Swiss German spelling uses "ss", never "ß".
+- German (only when the user chose it): stored `de` variants first, else a faithful
+  translation. Swiss German spelling uses "ss", never "ß"; Germany and Austria keep "ß".
+  Bullets in nominal or past-tense style ("Entwicklung einer …", "Entwickelte …"), no "ich".
+- Italian (only when the user chose it): stored `it` variants first, else a faithful
+  translation. Bullets start with a past participle or a noun ("Sviluppato …",
+  "Progettazione di …"), never "ho" / "io"; formal register throughout.
+- Numbers in French, German and Italian: decimal comma ("1,5"); French puts a space before
+  the percent sign ("40 %") — the checks treat "1,5" = "1.5" and "40 %" = "40%". Keep
+  thousands as the source writes them ("1200" stays "1200"; "1,200" may become "1.200"),
+  never with a space: the truth check reads "1 200" as two numbers.
 - Never claim a spoken language level that is not in the profile.
 
 ## 6. Space budget

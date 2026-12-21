@@ -133,11 +133,21 @@ their site** and **I applied** (recorded on the tracker).
 
 ### Country formats (`references/countries.yaml`)
 
-Switzerland (DE/FR/IT regions), Germany, Austria, France, UK, Ireland, Netherlands, Belgium,
-Luxembourg, Nordics, US, Canada (+ Quebec), and a default. Each sets photo / date of birth /
-nationality / permit / marital status (`expected` / `optional` / `omit`), paper, date format,
-page preference, CEFR levels, timeline completeness, references and cover-letter style
-(`ch`, `dach-din5008`, `fr-formal`, `anglo`).
+Switzerland (DE/FR/IT regions), Germany, Austria, France, Italy, UK, Ireland, Netherlands,
+Belgium, Luxembourg, Nordics, US, Canada (+ Quebec), and a default. Each sets photo / date of
+birth / nationality / permit / marital status (`expected` / `optional` / `omit`), paper, date
+format, page preference, CEFR levels, timeline completeness, references, cover-letter style
+(`ch`, `dach-din5008`, `fr-formal`, `it-formal`, `anglo`) and, for Italy, the customary GDPR
+consent line at the end of the CV and letter.
+
+### Languages
+
+Resumes and cover letters in **English, French, German and Italian**: section titles,
+labels, dates ("Aujourd'hui", "heute", "oggi"), letter wording ("Objet", "Betreff",
+"Oggetto"; "Annexes", "Anlagen", "Allegati") and ATS-standard headings per language. Every
+bullet is checked to be in the chosen language, and the writing lint flags clichés and
+first-person phrasing in each of the four ("force de proposition", "teamfähig",
+"appassionato"…). You're only offered languages your profile says you speak at C1 or above.
 
 ## Best practices adopted from existing tools
 

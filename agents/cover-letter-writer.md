@@ -23,6 +23,8 @@ Read: `APP/job.json`, `APP/job.md`, `APP/match.json`, `APP/answers.json`,
 3. Write the letter in the chosen style and language: `subject` (role + reference number if
    any), `salutation` (named contact only if the posting gives one), 3–4 `paragraphs`,
    `closing`. Swiss letters mention the work permit and notice period when the user provided them.
+   Italian letters (`it-formal`) use the formal *Lei* register; the renderer adds
+   "Spett.le", "Oggetto:" and the GDPR consent line — don't write them yourself.
    If the posting asks for salary expectations or a start date that the user hasn't given, do
    not guess — return it as an open question.
 4. `recipient`: company, department, contact, street, postal_city from `job.json` when

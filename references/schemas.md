@@ -240,7 +240,7 @@ Errors must be zero before handing over. Warnings are reported.
 ## letter.json — written by cover-letter-writer
 
 ```json
-{ "style": "ch|dach-din5008|fr-formal|anglo", "lang": "en", "country": "CH", "region": "CH-DE",
+{ "style": "ch|dach-din5008|fr-formal|it-formal|anglo", "lang": "en", "country": "CH", "region": "CH-DE",
   "date": "2026-10-28", "place": "Zurich",
   "recipient": { "company": "...", "department": "...", "contact": "...", "street": "...", "postal_city": "...", "country": null },
   "subject": "Application: AI Engineer (Ref. 12345)",
@@ -250,6 +250,12 @@ Errors must be zero before handing over. Warnings are reported.
   "enclosures": ["CV"],
   "sources": [ { "url": "https://company/about", "quote": "fact used about the company", "note": "..." } ] }
 ```
+
+`consent` (optional, letter.json and selection.json): the data-protection consent line at
+the end of the letter / CV. Omitted → the country rule decides (`privacy_consent: expected`
+in Italy prints the standard GDPR line in the document's language); a string replaces the
+text; `false` drops it. Fixed words ("Subject"/"Objet"/"Betreff"/"Oggetto", "Enclosures"…)
+are printed by the renderer in `lang` — `subject` holds only the subject itself.
 
 ## v0.3 additions
 
