@@ -26,6 +26,21 @@ earlier round for this application).
 | **Facts** | portfolio / GitHub / open source, teaching, languages, years with X, education, "have you worked with X?" | Draft from confirmed profile entries only. Respect `use: never` (and `answers.json` `allow_entries` for this application). Prefer entries that are on the resume, with their live URLs |
 | **Motivation** | "why us?", "why this role?", "tell us about a project" | Draft 2–4 sentences from `job.json` (summary, responsibilities) and the strongest resume evidence — no invented enthusiasm about facts you don't have |
 
+### Salary questions
+
+- **Salary history** ("current salary", "salary history", "RAL attuale", "aktuelles Gehalt"):
+  never volunteered, never drafted. Mark it `commitment`, leave it `null`, and say in one line
+  what the user can do instead (answer with their expectation, or leave it blank if optional).
+  Run `dossier pay rights "$APP"`: where `salary_history.asking_banned` is true (e.g. Italy) tell
+  them the employer may not ask; elsewhere, that they don't have to share it. Not legal advice.
+- **Expected salary / rate**: only the user's stored figure (`knockout.salary` /
+  `hourly_rate`, matching currency and unit). As context — never as the answer — show the
+  posting's range (`dossier salary parse --file APP/job.md`) and the evidence pack
+  (`dossier pay evidence "$APP" list`, each figure with its source). No figure of your own,
+  no "market rate".
+- If the posting shows no pay and the user wants to ask for the range first, the **offer**
+  skill has the pay-rights card and a polite request in the posting's language.
+
 ## 3. Check every drafted answer
 
 `dossier outreach-check --kind answer --app "$APP" --text "<answer>" [--max-chars N]`
@@ -37,7 +52,9 @@ Write `APP/screening.json` (schema below) **and** `APP/screening.md` (the same a
 plain text). Then show the user each answer as a **fenced code block** (```text … ```), one per
 question — never as a `>` quote: terminal quote bars are copied along with the text and
 the line breaks get lost. On macOS, offer to put a long answer on the clipboard
-(`pbcopy`), one answer at a time.
+(`pbcopy`), one answer at a time. If the form is online (Greenhouse, Lever, Ashby,
+Workday…), offer the **fill** skill: it puts these answers and the PDFs into the form and stops
+before Submit.
 
 For each commitment question: one line "your call", the context, and ask for their answer
 in a single AskUserQuestion batch only if the form can't be submitted without it.
@@ -50,6 +67,9 @@ When the user gives a commitment answer (rate, notice period…), ask once wheth
 **track** skill (`dossier outcome APP applied …`, with the rate in `--note` if they shared it).
 
 ## screening.json
+
+Keep each `text` exactly as the form words it — `dossier fill plan` matches form labels to
+it. A one-off answer the user gives here (a rate for this job only) belongs in `answer`.
 
 ```json
 {

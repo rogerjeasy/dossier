@@ -89,3 +89,7 @@ The plugin ships a Playwright MCP server (`.mcp.json`, server name `playwright`)
 Code its tools appear as `mcp__plugin_dossier_playwright__browser_*`; in Codex as the
 `playwright` server's `browser_*` tools. If the user already has another Playwright server,
 either is fine. Never log in, never type credentials, never submit forms.
+
+A second server, `playwright-visible` (same package, without `--headless`), opens a browser
+window the user can see. Only the **fill** skill uses it: the user reviews the filled form
+there and presses Submit themselves. Reading job pages always goes through the headless one.
