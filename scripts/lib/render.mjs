@@ -7,7 +7,7 @@ import { esc, rich, link } from './latex.mjs';
 import { formatRange, formatYm, formatFullDate } from './dates.mjs';
 import { indexProfile, titleWithTeam, hackathonsAs, opensourceAs, loadPreferences, chooseHeaderEmail, preference } from './profile.mjs';
 import { rulesFor } from './countries.mjs';
-import { sectionTitle, label } from './i18n.mjs';
+import { sectionTitle, label, consentText } from './i18n.mjs';
 
 const SEP = '\\quad\\textbar\\quad ';
 
@@ -274,6 +274,8 @@ export function renderCv({ appDir, workspace, profile, selection: selIn, job, pr
   const selection = printedSelection(selIn, prefs);
   const lang = selection.lang ?? 'en';
   const rules = rulesFor(selection.country, selection.region);
+  // Data-protection consent line (customary on Italian CVs): rule-driven, selection.consent overrides.
+  const cvConsent = consentText(rules, selection.consent, lang);
   const idx = indexProfile(profile);
   const dir = path.join(appDir, 'cv');
   fs.rmSync(dir, { recursive: true, force: true });
@@ -403,6 +405,7 @@ ${extra ? `\\extrainfo{${extra}}` : ''}
 \makecvheader[C]
 
 ${sectionsTex.join('\n')}
+${cvConsent ? `\\par\\vspace{4mm}\\noindent{\\fontsize{7pt}{1.15em}\\bodyfont\\color{gray}${esc(cvConsent)}}` : ''}
 \end{document}
 `;
   const texPath = path.join(dir, 'resume.tex');
