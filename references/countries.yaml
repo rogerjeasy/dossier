@@ -1,0 +1,288 @@
+# Country / region CV conventions used by dossier.
+#
+# Personal fields take one of:
+#   expected  - include by default; the orchestrator pre-checks it in the question batch
+#   optional  - ask the user (pre-filled from preferences.yaml when remembered)
+#   omit      - leave out without asking (anti-discrimination norms or not customary)
+#
+# Sources: career-guide research done 2026-10 (see docs/superpowers/specs/2026-10-28-dossier-design.md).
+# Most are career blogs, not law. Austria (oesterreich.gv.at) and Canada (Job Bank) are best backed.
+# Values marked "# uncertain" had no direct source.
+#
+# Lookup: region code first (e.g. CH-FR), then country code (CH), then "default".
+# Fields missing in a region are inherited from its country, then from default.
+
+default:
+  name: Default (international)
+  languages: [en]
+  personal:
+    photo: omit
+    date_of_birth: omit
+    nationality: omit
+    permit: optional          # work authorisation line, asked
+    marital_status: omit
+    address: city             # full | city | omit
+  paper: a4
+  date_format: "MM/YYYY"
+  full_date_format: long
+  preferred_pages: 2
+  cefr_levels: false
+  timeline: relevance         # complete | relevance
+  references: omit            # ask | on_request | omit
+  cover_letter: optional      # expected | common | optional
+  letter_style: anglo
+  summary: recommended        # recommended | optional | avoid
+  notes: Fallback when a country is not listed. Say so in the report.
+
+CH:
+  name: Switzerland
+  languages: [de, fr, it, en]
+  personal:
+    photo: expected
+    date_of_birth: optional
+    nationality: expected
+    permit: expected          # give permit type (B/C/G/L)
+    marital_status: optional
+    address: full
+  paper: a4
+  date_format: "MM.YYYY"
+  full_date_format: "DD.MM.YYYY"
+  preferred_pages: 2
+  cefr_levels: true
+  timeline: complete
+  references: ask
+  cover_letter: expected
+  letter_style: ch
+  summary: optional
+  notes: >
+    Full dossier culture (CV + letter + Arbeitszeugnisse + diplomas). Photo common and expected,
+    especially banking, finance and public sector. Mention permit type and notice period in the letter.
+
+CH-DE:
+  name: Switzerland (German-speaking)
+  languages: [de, en]
+
+CH-FR:
+  name: Switzerland (French-speaking / Romandie)
+  languages: [fr, en]
+  date_format: "MM/YYYY"
+  preferred_pages: 2
+  letter_style: fr-formal
+  notes: >
+    Romandie: photo 3.5x4.5 cm top right is common; missing photo is noticed in banking/finance/public
+    sector. Cover letter expected unless the ad says "CV uniquement". Formal French letter structure.
+
+CH-IT:
+  name: Switzerland (Italian-speaking / Ticino)
+  languages: [it, en]
+  notes: Inferred from the rest of Switzerland (uncertain; no direct source).
+
+DE:
+  name: Germany
+  languages: [de, en]
+  personal:
+    photo: optional           # AGG: employer may not require one; ~82% still include
+    date_of_birth: optional
+    nationality: optional
+    permit: optional
+    marital_status: optional
+    address: full
+  date_format: "MM.YYYY"
+  full_date_format: "DD.MM.YYYY"
+  preferred_pages: 2
+  cefr_levels: true
+  timeline: complete
+  references: ask
+  cover_letter: optional      # Anschreiben now optional at many large employers
+  letter_style: dach-din5008
+  summary: optional
+  notes: Tabular "Lebenslauf" tradition; gap-free timeline matters. Photo top right if included.
+
+AT:
+  name: Austria
+  languages: [de, en]
+  personal:
+    photo: optional           # "strongly advisable" per oesterreich.gv.at
+    date_of_birth: optional
+    nationality: optional
+    permit: optional
+    marital_status: optional
+    address: full
+  date_format: "MM.YYYY"
+  full_date_format: "DD.MM.YYYY"
+  preferred_pages: 2
+  cefr_levels: true
+  timeline: complete
+  references: ask
+  cover_letter: expected
+  letter_style: dach-din5008
+  summary: optional
+
+FR:
+  name: France
+  languages: [fr, en]
+  personal:
+    photo: optional
+    date_of_birth: omit
+    nationality: optional
+    permit: optional
+    marital_status: omit
+    address: city
+  date_format: "MM/YYYY"
+  full_date_format: long
+  preferred_pages: 1          # 2 only with >10 years of experience
+  cefr_levels: true
+  timeline: complete
+  references: omit
+  cover_letter: expected
+  letter_style: fr-formal
+  summary: recommended
+
+UK:
+  name: United Kingdom
+  languages: [en]
+  personal:
+    photo: omit
+    date_of_birth: omit
+    nationality: omit
+    permit: optional          # right-to-work line only
+    marital_status: omit
+    address: city
+  date_format: "Mon YYYY"
+  full_date_format: long
+  preferred_pages: 2
+  references: omit            # "available on request" is not written any more
+  cover_letter: common
+  letter_style: anglo
+
+GB: { alias: UK }
+
+IE:
+  name: Ireland
+  languages: [en]
+  personal:
+    photo: omit
+    date_of_birth: omit
+    nationality: omit
+    permit: optional
+    marital_status: omit
+    address: city
+  date_format: "Mon YYYY"
+  preferred_pages: 2
+  references: omit
+  cover_letter: common
+  letter_style: anglo
+
+NL:
+  name: Netherlands
+  languages: [nl, en]
+  personal:
+    photo: optional
+    date_of_birth: optional
+    nationality: optional
+    permit: optional
+    marital_status: omit
+    address: city
+  date_format: "MM/YYYY"
+  preferred_pages: 2
+  cefr_levels: true
+  references: omit
+  cover_letter: common
+  letter_style: anglo
+  notes: Direct, personal motivation letter; not a CV summary.
+
+BE:
+  name: Belgium
+  languages: [fr, nl, en]
+  personal:
+    photo: optional
+    date_of_birth: optional
+    nationality: optional
+    permit: optional
+    marital_status: omit
+    address: city
+  date_format: "MM/YYYY"
+  preferred_pages: 2
+  cefr_levels: true
+  cover_letter: common
+  letter_style: fr-formal     # use anglo for English/Dutch-language letters
+  notes: Uncertain; inferred from FR/NL norms.
+
+LU:
+  name: Luxembourg
+  languages: [fr, de, en]
+  personal:
+    photo: optional
+    date_of_birth: optional
+    nationality: optional
+    permit: optional
+    marital_status: omit
+    address: full
+  date_format: "MM/YYYY"
+  preferred_pages: 2
+  cefr_levels: true
+  cover_letter: expected
+  letter_style: fr-formal
+  notes: Uncertain; inferred from FR/BE/DE norms.
+
+SE: &nordic
+  name: Sweden
+  languages: [sv, en]
+  personal:
+    photo: optional
+    date_of_birth: optional
+    nationality: optional
+    permit: optional
+    marital_status: omit
+    address: city
+  date_format: "MM/YYYY"
+  preferred_pages: 2
+  cefr_levels: true
+  references: ask
+  cover_letter: common
+  letter_style: anglo
+  notes: Personal letter matters; explain motivation and team fit.
+DK: { <<: *nordic, name: Denmark, languages: [da, en] }
+NO: { <<: *nordic, name: Norway, languages: [no, en], notes: Often names two referees. }
+FI: { <<: *nordic, name: Finland, languages: [fi, sv, en] }
+
+US:
+  name: United States
+  languages: [en]
+  personal:
+    photo: omit
+    date_of_birth: omit
+    nationality: omit
+    permit: optional          # work authorisation / sponsorship line only
+    marital_status: omit
+    address: city
+  paper: letter
+  date_format: "Mon YYYY"
+  full_date_format: long-us
+  preferred_pages: 1          # 2 for senior profiles
+  references: omit
+  cover_letter: optional
+  letter_style: anglo
+
+CA:
+  name: Canada
+  languages: [en, fr]
+  personal:
+    photo: omit
+    date_of_birth: omit
+    nationality: omit
+    permit: optional
+    marital_status: omit
+    address: city
+  paper: letter
+  date_format: "Mon YYYY"
+  full_date_format: long
+  preferred_pages: 2
+  references: omit
+  cover_letter: common
+  letter_style: anglo
+
+CA-QC:
+  name: Canada (Quebec)
+  languages: [fr, en]
+  letter_style: fr-formal
