@@ -1,0 +1,13 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "dossier",
+  "description": "dossier — tailored, ATS-safe resumes and cover letters for every job application.",
+  "owner": { "name": "Roger Jeasy Bavibidila" },
+  "plugins": [
+    {
+      "name": "dossier",
+      "description": "Tailored, country-aware, ATS-safe LaTeX resumes and cover letters from a job URL or description.",
+      "source": "./"
+    }
+  ]
+}

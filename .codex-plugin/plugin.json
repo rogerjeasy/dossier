@@ -1,0 +1,20 @@
+{
+  "name": "dossier",
+  "version": "0.5.0",
+  "description": "Tailored, country-aware, ATS-safe LaTeX resumes and cover letters from a job URL or description, built by a team of specialist agents from one master profile.",
+  "author": { "name": "Roger Jeasy Bavibidila" },
+  "homepage": "https://github.com/rogerjeasy/dossier",
+  "license": "MIT",
+  "keywords": ["resume", "cv", "cover-letter", "latex", "ats", "job-application", "multi-agent"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Dossier",
+    "shortDescription": "Tailored resumes and cover letters for every job application",
+    "longDescription": "Give Dossier a job URL or description. It reads the posting, matches it against your master profile, asks only what it needs (language, personal details per country, cover letter, gaps), then writes, compiles and checks a country-appropriate, ATS-safe LaTeX resume (max 2 pages) and cover letter.",
+    "developerName": "Roger Jeasy Bavibidila",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "defaultPrompt": ["Tailor my resume for this job: <url>"]
+  }
+}

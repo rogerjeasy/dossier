@@ -1,0 +1,10 @@
+{
+  "_comment": "Example MCP config for Cursor (~/.cursor/mcp.json), Claude Desktop (claude_desktop_config.json) and other stdio MCP clients. Replace /ABSOLUTE/PATH/TO/dossier with the plugin folder. DOSSIER_WORKSPACE is optional when `dossier init` already wrote ~/.config/dossier/config.json. Not enabled in the plugin's own .mcp.json, to keep Claude Code sessions light.",
+  "mcpServers": {
+    "dossier": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/dossier/scripts/mcp.mjs"],
+      "env": { "DOSSIER_WORKSPACE": "~/dossier-workspace" }
+    }
+  }
+}
