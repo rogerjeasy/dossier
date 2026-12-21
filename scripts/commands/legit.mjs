@@ -7,7 +7,7 @@ import path from 'node:path';
 import { UserError, workspaceDir, expandHome, readJsonIf, writeJson } from '../lib/util.mjs';
 import { loadProfile, loadPreferences } from '../lib/profile.mjs';
 import { parseFlags, out, appDir } from '../lib/cli.mjs';
-import { cleanPosting, assessPosting, compactLegit, historyIndex } from '../lib/legit.mjs';
+import { cleanPosting, assessPosting, compactLegit, historyIndex, splitJobHeader, cleanHeaderLines } from '../lib/legit.mjs';
 import { countryCode } from '../lib/scout/text.mjs';
 import { readListings, readScout, readRemoved, jobFile } from '../lib/scout/store.mjs';
 
@@ -20,11 +20,11 @@ export const help = `  legit APP                      clean APP/job.md (hidden t
                                  unless --out`;
 
 function splitHeader(t) {
-  // job.md: "Source: …\\nMethod: …\\n…" header lines, a blank line, then the posting.
-  const i = t.indexOf('\n\n');
-  if (i < 0) return { head: '', body: t };
-  const head = t.slice(0, i);
-  return head.split('\n').every((l) => /^[A-Z][\w -]{1,20}:\s/.test(l)) ? { head, body: t.slice(i + 2) } : { head: '', body: t };
+  // job.md: dossier's own "Source: …", "Method: …" header lines (known keys only, values
+  // cleaned too), a blank line, then the posting.
+  const { head, body } = splitJobHeader(t);
+  const h = cleanHeaderLines(head);
+  return { head: h.lines.join('\n'), body, headRemoved: h.removed };
 }
 
 const loadSafe = (ws) => { try { return loadProfile(ws); } catch { return {}; } };
@@ -43,8 +43,9 @@ export function legitApp(app, { ws = workspaceDir(), now = Date.now() } = {}) {
   const jobMd = path.join(app, 'job.md');
   if (!fs.existsSync(jobMd)) throw new UserError(`no ${jobMd} yet — the job-analyst saves the posting there first`);
   const raw = fs.readFileSync(jobMd, 'utf8');
-  const { head, body } = splitHeader(raw);
+  const { head, body, headRemoved } = splitHeader(raw);
   const res = cleanPosting(body);
+  res.removed = [...headRemoved, ...res.removed];
   const prev = readJsonIf(path.join(app, 'legit.json'));
   if (res.removed.length) {
     // Downstream agents read job.md: it becomes the cleaned text; the original is kept.

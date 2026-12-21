@@ -59,8 +59,9 @@ const IMPLIED = Object.fromEntries(Object.entries({
   option: ['option optgroup', 'select datalist'],
 }).map(([k, [closers, scope]]) => [k, { closers: new Set(closers.split(' ')), scope: new Set(scope.split(' ')) }]));
 
-// A hidden region this large is more likely a page-layout quirk (a collapsed tab, an unclosed
-// tag) than a planted instruction: it is kept, marked, and reported as a signal instead.
+// Hidden text is always removed, whatever its size (a size cap would let a planted
+// instruction through by padding it). A region this large is labelled separately, so a person
+// can check that the visible posting is still complete (a collapsed tab, an unclosed tag).
 export const LARGE_HIDDEN_MARK = '⟦dossier-large-hidden';
 const LARGE_HIDDEN_CHARS = 2000;
 const LARGE_HIDDEN_SHARE = 0.3;
@@ -71,12 +72,12 @@ const plainText = (html) => decodeEntities(String(html).replace(/<[^>]+>/g, ' ')
 /**
  * Remove elements a reader can't see. Returns the HTML with each hidden element replaced by a
  * marked paragraph (`⟦dossier-hidden:reason⟧ text`), the list of what was hidden, and `flagged`:
- * hidden regions over 2,000 characters or 30% of the document, which stay in the HTML behind a
- * `⟦dossier-large-hidden:reason:chars⟧` paragraph instead of being stripped.
+ * hidden regions over 2,000 characters or 30% of the document, marked
+ * `⟦dossier-large-hidden:reason:chars⟧ text` instead — removed all the same, labelled apart.
  * Matching is by tag name, so an unclosed <p> inside a hidden <div> can't swallow the page, and
  * an unclosed hidden <p>/<li>/<td>/<option> ends where HTML would end it.
  */
-export function stripHiddenHtml(html, { total = null, nested = false } = {}) {
+export function stripHiddenHtml(html, { total = null } = {}) {
   const src = String(html ?? '');
   const docChars = total ?? plainText(src).length;
   const removed = [];
@@ -87,12 +88,9 @@ export function stripHiddenHtml(html, { total = null, nested = false } = {}) {
   const flush = () => {
     const text = plainText(open.buf);
     if (text.length > LARGE_HIDDEN_CHARS || (text.length > LARGE_HIDDEN_MIN && text.length > LARGE_HIDDEN_SHARE * docChars)) {
-      // Keep it, but still strip smaller hidden elements nested inside it (one level deep, so
-      // hidden-in-hidden-in-hidden input stays linear).
-      const inner = nested ? { html: open.raw, removed: [], flagged: [] } : stripHiddenHtml(open.raw, { total: docChars, nested: true });
-      flagged.push({ reason: open.reason, chars: text.length, text: text.slice(0, 300) }, ...inner.flagged);
-      removed.push(...inner.removed);
-      out += `<p>${LARGE_HIDDEN_MARK}:${open.reason}:${text.length}⟧</p>${inner.html}`;
+      flagged.push({ reason: open.reason, chars: text.length, text: text.slice(0, 300) });
+      removed.push({ reason: open.reason, text, large: true });
+      out += `<p>${LARGE_HIDDEN_MARK}:${open.reason}:${text.length}⟧ ${text.replace(/</g, '‹').replace(/>/g, '›')}</p>`;
     } else if (text) {
       removed.push({ reason: open.reason, text });
       out += `<p>${HIDDEN_MARK}:${open.reason}⟧ ${text.replace(/</g, '‹').replace(/>/g, '›')}</p>`;

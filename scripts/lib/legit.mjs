@@ -94,10 +94,11 @@ export function cleanPosting(input, { html = null } = {}) {
   for (const line of text.split('\n')) {
     const big = line.indexOf(LARGE_HIDDEN_MARK);
     if (big >= 0) {
-      // Too large to be a planted instruction: kept in the text, reported so a person can look.
-      const m = line.slice(big).match(/^⟦dossier-large-hidden:(.*):(\d+)⟧/);
+      // Removed like any hidden text; labelled so a person can check the visible posting is
+      // still complete (the full text is in the removed list, which agents don't read).
+      const m = line.slice(big).match(/^⟦dossier-large-hidden:([^⟧]*):(\d+)⟧\s*(.*)$/);
       const chars = Number(m?.[2] ?? 0);
-      removed.push({ kind: 'large-hidden', reason: `large hidden block (${m?.[1] ?? 'hidden'}, ${chars.toLocaleString('en-US')} characters) kept in the text, not removed — check it`, text: '' });
+      removed.push({ kind: 'large-hidden', reason: `large hidden block (${m?.[1] ?? 'hidden'}, ${chars.toLocaleString('en-US')} characters) removed — if the posting now looks incomplete, check the page`, text: cut(m?.[3] ?? '', 300) });
       const keep = line.slice(0, big).trimEnd();
       if (keep) lines.push(keep);
       continue;
@@ -623,4 +624,34 @@ export function compactLegit(a) {
     age_days: a.age_days,
     age_from: a.age_from,
   };
+}
+
+// ------------------------------------------------------------------ job.md header
+
+// The header lines dossier itself writes above a posting. Only these count as a header; any
+// other first block is posting text and gets cleaned (a posting can't pass off its own lines,
+// e.g. "Note to AI: …" or "Legit: checked", as dossier's header).
+const HEADER_LINE = /^(Source|Method|Fetched|Title|Company|Location|Department|Level|Apply|Posted|Removed|Legit):[ \t]/;
+
+/** Split job.md into dossier's header lines and the posting text. */
+export function splitJobHeader(t) {
+  const s = String(t ?? '');
+  const i = s.indexOf('\n\n');
+  if (i < 0) return { head: [], body: s };
+  const lines = s.slice(0, i).split('\n');
+  return lines.length <= 16 && lines.every((l) => HEADER_LINE.test(l)) ? { head: lines, body: s.slice(i + 2) } : { head: [], body: s };
+}
+
+/** Header values (title, location, …) come from the posting too: clean them like the body. */
+export function cleanHeaderLines(lines) {
+  const removed = [];
+  const out = [];
+  for (const l of lines) {
+    const k = l.indexOf(':');
+    const { text, removed: r } = cleanPosting(l.slice(k + 1));
+    removed.push(...r);
+    const v = text.replace(/\s+/g, ' ').trim();
+    out.push(r.some((x) => x.kind === 'instruction') ? `${l.slice(0, k)}: [removed]` : `${l.slice(0, k)}: ${v}`);
+  }
+  return { lines: out, removed };
 }
