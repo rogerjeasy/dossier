@@ -14,8 +14,9 @@ import { clean, countryCode } from '../lib/scout/text.mjs';
 import { normalizeCriteria, mergeCriteria, criteriaFromFlags, describeCriteria } from '../lib/scout/criteria.mjs';
 import {
   scoutsDir, scoutPaths, scoutDirFor, readScout, writeScout, readListings, mergeListings, jobFile, writeJobFile, jobText, safeId,
-  readVerdicts, cleanVerdict, readRequests, markRequest, heartbeat, ScoutError, ACTIVE,
+  readVerdicts, cleanVerdict, readRequests, markRequest, heartbeat, ScoutError, ACTIVE, readRemoved, ensureCleanJobFile,
 } from '../lib/scout/store.mjs';
+import { assessPosting, compactLegit, cleanPosting, historyIndex } from '../lib/legit.mjs';
 import { finalPdfs } from '../lib/scout/state.mjs';
 import { openBrowser } from './preview.mjs';
 
@@ -54,7 +55,7 @@ export const help = `  scout start URL [--company C] [criteria]
 
 // ------------------------------------------------------------------ helpers
 
-function scoutArg(arg, ws = workspaceDir()) {
+export function scoutArg(arg, ws = workspaceDir()) {
   if (!arg) throw new UserError('scout folder (or company name) required');
   const p = expandHome(arg);
   if (fs.existsSync(path.join(p, 'scout.json'))) return path.resolve(p);
@@ -107,13 +108,15 @@ function effectiveCriteria(prefs, scout) {
   return mergeCriteria(remembered, scout?.criteria ?? null);
 }
 
-function rankScout(ws, dir, { max = DEFAULT_SHORTLIST } = {}) {
+export function rankScout(ws, dir, { max = DEFAULT_SHORTLIST } = {}) {
   const profile = loadProfile(ws);
   const prefs = loadPreferences(ws);
-  const criteria = effectiveCriteria(prefs, readScout(dir));
+  const scout = readScout(dir) ?? {};
+  const criteria = effectiveCriteria(prefs, scout);
   const digest = { ...profileDigest(profile, prefs), criteria, criteria_summary: describeCriteria(criteria).map((c) => c.label) };
   writeJson(scoutPaths(dir).digest, digest);
-  const listings = readListings(dir).items.filter((i) => i.open !== false)
+  const all = readListings(dir).items;
+  const listings = all.filter((i) => i.open !== false)
     .map((i) => ({ ...i, description: i.description ?? jobText(dir, i) }));
   const results = rankAll(listings, digest, prefs, criteria);
   const verdicts = readVerdicts(dir);
@@ -130,7 +133,47 @@ function rankScout(ws, dir, { max = DEFAULT_SHORTLIST } = {}) {
   const data = { ranked_at: new Date().toISOString(), experience_years: digest.experience_years, studying: digest.studying, home_country: digest.home_country,
     criteria, matching, near_misses, shortlist, results };
   writeJson(scoutPaths(dir).rank, data);
-  return { data, digest };
+  // Ghost / scam / hard-gate signals for every role the board shows (cheap: the text we have).
+  const onBoard = new Set([...shortlist, ...verdicts.keys(), ...readRequests(dir).items.map((r) => r.job_id).filter(Boolean)]);
+  const legit = {};
+  const history = { items: all, scans: scout.scans ?? [], ...historyIndex(all) };
+  for (const l of listings) {
+    if (!onBoard.has(l.id)) continue;
+    let text = l.description ?? '';
+    let removed = [];
+    if (fs.existsSync(jobFile(dir, l.id))) { ensureCleanJobFile(dir, l.id); text = jobText(dir, l) ?? ''; removed = readRemoved(dir, l.id); } else if (text) ({ text, removed } = cleanPosting(text));
+    legit[l.id] = compactLegit(assessPosting({ text, listing: l, history, profile, prefs, company: scout.company, removed }));
+  }
+  writeJson(scoutPaths(dir).legit, { checked_at: new Date().toISOString(), note: 'risk signals, not verdicts', legit });
+  return { data, digest, legit };
+}
+
+/** The careers page has a public job API dossier can read without a browser. */
+export const canRescan = (scout) => Boolean(scout?.adapter && scout.adapter !== 'browser' && adapterByName(scout.adapter));
+
+/**
+ * Re-read a scout's careers page through its job API with the criteria it remembers, merge
+ * (new / closed roles), record the scan and re-rank. What `scout start` does on a known company
+ * and what `watch run` does on a schedule.
+ */
+export async function rescan(ws, dir, { fetchImpl = fetch, max = DEFAULT_SHORTLIST } = {}) {
+  const scout = readScout(dir);
+  if (!scout) throw new UserError(`no scout at ${dir}`);
+  if (!canRescan(scout)) throw new UserError(`${scout.company ?? path.basename(dir)}: this careers page has no public job API dossier can read, so it can only be re-scanned with a browser in a session`);
+  const adapter = adapterByName(scout.adapter);
+  // Sites that page slowly (Workday: 20 a page) are searched per wanted title instead of read whole.
+  const searches = adapter.searchable && scout.criteria?.titles?.length ? scout.criteria.titles : null;
+  let listings;
+  try { listings = await adapter.list(scout.params, { fetch: fetchImpl, searches }); } catch (e) {
+    writeScout(dir, { ...scout, last_error: e.message, last_error_at: new Date().toISOString() });
+    throw new UserError(`${adapter.label}: ${e.message}`);
+  }
+  const merged = mergeListings(dir, listings, { partial: Boolean(searches) });
+  const { last_error: _e, last_error_at: _a, ...rest } = scout;
+  rest.scans = [...(scout.scans ?? []), { at: new Date().toISOString(), total: merged.total, new: merged.new, closed: merged.closed, ...(searches ? { searched: searches } : {}) }].slice(-30);
+  writeScout(dir, rest);
+  const { data } = rankScout(ws, dir, { max });
+  return { scout: rest, adapter, merged, data, searches };
 }
 
 async function fetchDetails(dir, ids, { ctx = { fetch } } = {}) {
@@ -196,47 +239,48 @@ function seedApp(ws, dir, jobId, app) {
     location: item.location?.text ?? null, cover_letter_hint: v?.cover_letter ?? null, gaps: v?.gaps ?? [] };
 }
 
+/**
+ * `scout start`: read a careers page (or re-scan a known one) and rank it. Returns what the
+ * command prints; `needs_browser: true` when the site has no public job API.
+ */
+export async function startScout(url, flags = {}, { fetchImpl = fetch } = {}) {
+  if (!url || !/^https?:\/\//i.test(url)) throw new UserError('give the careers page URL (https://…)');
+  const ws = workspaceDir();
+  const resolved = await resolveAdapter(url, { fetch: fetchImpl });
+  const company = clean(typeof flags.company === 'string' ? flags.company : companyFromUrl(url, resolved), 80);
+  const dir = scoutDirFor(ws, company);
+  fs.mkdirSync(dir, { recursive: true });
+  const prev = readScout(dir);
+  const { criteria, warnings } = scanCriteria(flags, prev);
+  const scout = { company, url, adapter: resolved.adapter, params: resolved.params, via: resolved.via, ...(resolved.found ? { board_url: resolved.found } : {}),
+    criteria, created_at: prev?.created_at ?? new Date().toISOString(), scans: prev?.scans ?? [] };
+  writeScout(dir, scout);
+  if (resolved.adapter === 'browser') {
+    return { scout: dir, company, adapter: 'browser', needs_browser: true, criteria: describeCriteria(criteria).map((c) => c.label), criteria_warnings: warnings,
+      next: `No public job API found. Collect the listings in a browser and run: dossier scout import "${dir}" listings.json` };
+  }
+  const adapter = adapterByName(resolved.adapter);
+  let merged;
+  let data;
+  try { ({ merged, data } = await rescan(ws, dir, { fetchImpl, max: Number(flags.max ?? DEFAULT_SHORTLIST) })); } catch (e) {
+    if (e instanceof UserError) throw new UserError(`${e.message} — fall back to the browser (scout import)`);
+    throw e;
+  }
+  const L = new Map(readListings(dir).items.map((i) => [i.id, i]));
+  return { scout: dir, company, adapter: resolved.adapter, adapter_label: adapter.label, total: merged.total, new: merged.new, closed: merged.closed,
+    first_scan: merged.first_scan, criteria: describeCriteria(data.criteria).map((c) => c.label), criteria_warnings: warnings,
+    ...(data.criteria ? { matching_criteria: data.matching } : {}), shortlist: data.shortlist.length, experience_years: data.experience_years,
+    top: data.results.filter((r) => data.shortlist.includes(r.id)).slice(0, 8).map((r) => ({ id: r.id, score: r.score, title: L.get(r.id)?.title, location: L.get(r.id)?.location?.text })),
+    ...(data.criteria && data.shortlist.length < 5 && data.near_misses.length ? { near_misses: data.near_misses } : {}),
+    ...(data.criteria && !data.shortlist.length ? { hint: 'nothing passes the criteria — loosen them (scout rank SCOUT --titles … / --any-country) or check criteria_warnings' } : {}) };
+}
+
 // ------------------------------------------------------------------ commands
 
 const subs = {
   async start(args) {
     const { flags, pos } = parseFlags(args);
-    const url = pos[0];
-    if (!url || !/^https?:\/\//i.test(url)) throw new UserError('give the careers page URL (https://…)');
-    const ws = workspaceDir();
-    const resolved = await resolveAdapter(url, { fetch });
-    const company = clean(typeof flags.company === 'string' ? flags.company : companyFromUrl(url, resolved), 80);
-    const dir = scoutDirFor(ws, company);
-    fs.mkdirSync(dir, { recursive: true });
-    const prev = readScout(dir);
-    const { criteria, warnings } = scanCriteria(flags, prev);
-    const scout = { company, url, adapter: resolved.adapter, params: resolved.params, via: resolved.via, ...(resolved.found ? { board_url: resolved.found } : {}),
-      criteria, created_at: prev?.created_at ?? new Date().toISOString(), scans: prev?.scans ?? [] };
-    if (resolved.adapter === 'browser') {
-      writeScout(dir, scout);
-      return out({ scout: dir, company, adapter: 'browser', needs_browser: true, criteria: describeCriteria(criteria).map((c) => c.label), criteria_warnings: warnings,
-        next: `No public job API found. Collect the listings in a browser and run: dossier scout import "${dir}" listings.json` });
-    }
-    const adapter = adapterByName(resolved.adapter);
-    let listings;
-    // Sites that page slowly (Workday: 20 a page) are searched per wanted title instead of read whole.
-    const searches = adapter.searchable && criteria?.titles?.length ? criteria.titles : null;
-    try { listings = await adapter.list(resolved.params, { fetch, searches }); } catch (e) {
-      writeScout(dir, { ...scout, last_error: e.message });
-      throw new UserError(`${adapter.label}: ${e.message} — fall back to the browser (scout import)`);
-    }
-    const merged = mergeListings(dir, listings, { partial: Boolean(searches) });
-    scout.scans.push({ at: new Date().toISOString(), total: merged.total, new: merged.new, closed: merged.closed, ...(searches ? { searched: searches } : {}) });
-    scout.scans = scout.scans.slice(-30);
-    writeScout(dir, scout);
-    const { data } = rankScout(ws, dir, { max: Number(flags.max ?? DEFAULT_SHORTLIST) });
-    const L = new Map(readListings(dir).items.map((i) => [i.id, i]));
-    out({ scout: dir, company, adapter: resolved.adapter, adapter_label: adapter.label, total: merged.total, new: merged.new, closed: merged.closed,
-      first_scan: merged.first_scan, criteria: describeCriteria(data.criteria).map((c) => c.label), criteria_warnings: warnings,
-      ...(data.criteria ? { matching_criteria: data.matching } : {}), shortlist: data.shortlist.length, experience_years: data.experience_years,
-      top: data.results.filter((r) => data.shortlist.includes(r.id)).slice(0, 8).map((r) => ({ id: r.id, score: r.score, title: L.get(r.id)?.title, location: L.get(r.id)?.location?.text })),
-      ...(data.criteria && data.shortlist.length < 5 && data.near_misses.length ? { near_misses: data.near_misses } : {}),
-      ...(data.criteria && !data.shortlist.length ? { hint: 'nothing passes the criteria — loosen them (scout rank SCOUT --titles … / --any-country) or check criteria_warnings' } : {}) });
+    out(await startScout(pos[0], flags));
   },
 
   async import(args) {
@@ -318,6 +362,8 @@ const subs = {
     let ids = typeof flags.ids === 'string' ? flags.ids.split(',').map((s) => safeId(s.trim())) : rank.shortlist.filter((id) => !verdicts.has(id)).slice(0, top);
     const missing = ids.filter((id) => !fs.existsSync(jobFile(dir, id)));
     ids = ids.filter((id) => fs.existsSync(jobFile(dir, id)));
+    // Postings saved from a browser by hand are cleaned (hidden text, AI-aimed lines) before any agent reads them.
+    if (ids.some((id) => ensureCleanJobFile(dir, id))) rankScout(ws, dir, { max: Math.max(DEFAULT_SHORTLIST, rank.shortlist.length) });
     fs.mkdirSync(P.screen, { recursive: true });
     const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
     const batches = [];
@@ -325,7 +371,7 @@ const subs = {
       const chunk = ids.slice(i, i + size);
       batches.push({ n: batches.length + 1, ids: chunk, inputs: chunk.map((id) => jobFile(dir, id)), output: path.join(P.screen, `${stamp}-${batches.length + 1}.json`) });
     }
-    out({ digest: P.digest, profile: path.join(ws, 'profile', 'profile.yaml'), criteria: describeCriteria(rank.criteria).map((c) => c.label), batches, skipped_no_text: missing,
+    out({ digest: P.digest, legit: P.legit, profile: path.join(ws, 'profile', 'profile.yaml'), criteria: describeCriteria(rank.criteria).map((c) => c.label), batches, skipped_no_text: missing,
       ...(missing.length ? { next: `run \`dossier scout details "${dir}" --ids ${missing.join(',')}\` first` } : {}) });
   },
 
@@ -437,6 +483,7 @@ const subs = {
     if (!item) throw new UserError(`unknown job ${id}`);
     const pre = (readJsonIf(scoutPaths(dir).rank)?.results ?? []).find((r) => r.id === id) ?? null;
     out({ listing: { ...item, description: item.description ? `${item.description.slice(0, 400)}…` : null }, pre, verdict: readVerdicts(dir).get(id) ?? null,
+      legit: readJsonIf(scoutPaths(dir).legit)?.legit?.[id] ?? null,
       text_file: fs.existsSync(jobFile(dir, id)) ? jobFile(dir, id) : null });
   },
 
@@ -496,3 +543,4 @@ export const commands = {
 
 // Exposed for tests.
 export const _internal = { rankScout, fetchDetails, seedApp, companyFromUrl, previewEvent, today, ACTIVE };
+export { fetchDetails };

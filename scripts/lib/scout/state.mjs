@@ -8,8 +8,10 @@ import { readSession as readPreviewSession, readFeedback, pidAlive } from '../pr
 import { scoutPaths, readScout, readListings, readVerdicts, readRequests, listenerAlive, jobText, ACTIVE } from './store.mjs';
 import { adapterByName } from './adapters.mjs';
 import { describeCriteria } from './criteria.mjs';
+import { ageDays } from '../legit.mjs';
 import { loadConnections, warmPaths } from '../warm.mjs';
 import { connectionsAt, findConnectionsCsv } from '../linkedin.mjs';
+import { parseSalary, formatSalary } from '../salary.mjs';
 
 const FIT_ORDER = { strong: 0, good: 1, stretch: 2, no: 3 };
 const MAX_DESC = 16000;
@@ -56,6 +58,7 @@ export function buildBoardState(ws, dir, { now = Date.now() } = {}) {
   const listings = readListings(dir);
   const rank = readJsonIf(P.rank) ?? { results: [] };
   const pre = new Map((rank.results ?? []).map((r) => [r.id, r]));
+  const legit = readJsonIf(P.legit)?.legit ?? {};
   const verdicts = readVerdicts(dir);
   const req = readRequests(dir);
   const hidden = new Set(req.hidden);
@@ -90,6 +93,7 @@ export function buildBoardState(ws, dir, { now = Date.now() } = {}) {
     const desc = v ? jobText(dir, item) : null;
     const w = atCompany.length ? warmPaths(atCompany, company, { role: item.title, department: item.department ?? '', limit: 4 }) : null;
     const ref = latestRef.get(item.id) ?? null;
+    const age = ageDays(item, now);
     jobs.push({
       id: item.id,
       title: item.title,
@@ -101,6 +105,10 @@ export function buildBoardState(ws, dir, { now = Date.now() } = {}) {
       employment: item.employment ?? null,
       posted_at: item.posted_at ?? null,
       first_seen: item.first_seen ?? null,
+      // Freshness: days since posted (or since dossier first saw it, when the site gives no date).
+      age_days: age.days,
+      age_from: age.from,
+      legit: legit[item.id] ?? null,
       is_new: newIds.has(item.id),
       open: item.open !== false,
       hidden: hidden.has(item.id),
@@ -108,6 +116,8 @@ export function buildBoardState(ws, dir, { now = Date.now() } = {}) {
         criteria_met: p.criteria?.met ?? null, criteria_pending: p.criteria?.pending ?? null } : null,
       verdict: v,
       description: desc ? (desc.length > MAX_DESC ? `${desc.slice(0, MAX_DESC)}…` : desc) : null,
+      // Pay as the posting states it — shown, never used for ranking.
+      salary: (() => { try { return formatSalary(parseSalary(desc ?? item.description ?? '', { country: item.location?.country })) || null; } catch { return null; } })(),
       request: r ? {
         id: r.id, state: r.state, letter: r.letter, at: r.at, note: r.note_claude ?? null,
         preview: r.app ? previewInfo(r.app) : null,
@@ -151,6 +161,7 @@ export function buildBoardState(ws, dir, { now = Date.now() } = {}) {
       strong: count('strong'), good: count('good'), stretch: count('stretch'), no: count('no'),
       unscreened: jobs.filter((j) => !j.verdict).length,
       new: newIds.size,
+      blocked: jobs.filter((j) => j.legit?.gates?.status === 'blocked').length,
     },
     countries: Object.entries(countries).sort((a, b) => b[1] - a[1]).map(([cc, n]) => ({ cc, n })),
     listening: listenerAlive(dir, { now }),
@@ -171,5 +182,5 @@ export function boardStamp(ws, dir) {
   let apps = 0;
   for (const r of req.items) if (r.app) apps = Math.max(apps, m(path.join(r.app, 'status.json')), m(path.join(r.app, 'preview', 'session.json')), m(path.join(r.app, 'preview', 'feedback.json')), m(r.app));
   const csv = findConnectionsCsv(ws);
-  return [m(P.listings), m(P.rank), screen, m(P.requests), apps, csv ? m(csv) : 0].join(':');
+  return [m(P.listings), m(P.rank), m(P.legit), screen, m(P.requests), apps, csv ? m(csv) : 0].join(':');
 }

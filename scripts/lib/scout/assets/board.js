@@ -49,7 +49,7 @@
   // ------------------------------------------------------------ state
   let S = null;
   const ui = {
-    tab: null, q: '', country: '', sort: 'fit', newOnly: false, warmOnly: false, showHidden: false,
+    tab: null, q: '', country: '', sort: 'fit', newOnly: false, warmOnly: false, showHidden: false, hideBlocked: false,
     sel: null, picked: new Set(), busy: new Set(), editCriteria: false, critDraft: '', postingOpen: new Set(), mobileOpen: false, loaded: false,
   };
   // Filters are remembered per board: every scout is served from the same origin, so one shared
@@ -105,6 +105,50 @@
   const sep = () => h('span', { class: 's', 'aria-hidden': 'true' });
   const join = (bits) => bits.filter(Boolean).flatMap((b, i) => (i ? [sep(), b] : [b]));
 
+  // ------------------------------------------------------------ freshness + legitimacy (risk, never a verdict)
+  const OLDER_AFTER = 30;
+  function ageText(j, short = false) {
+    if (j.age_days == null) return null;
+    const d = j.age_days;
+    const when = d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+    if (short) return j.age_from === 'posted' ? `Posted ${when}` : `Seen ${when}`;
+    return j.age_from === 'posted' ? `Posted ${when}` : `First seen ${when} (the site gives no posting date)`;
+  }
+  const GHOST_SHORT = { reposted: 'reposted', evergreen: 'talent pool', old: 'old posting', 'long-open': 'open for long', 'no-salary': 'no salary' };
+  const isBlocked = (j) => j.legit?.gates?.status === 'blocked';
+  const riskyGhost = (j) => ['medium', 'high'].includes(j.legit?.ghost?.level);
+  const riskyScam = (j) => ['medium', 'high'].includes(j.legit?.scam?.level);
+  function legitPills(j) {
+    const L = j.legit;
+    const out = [];
+    if (L && isBlocked(j)) out.push(h('span', { class: 'pill blocked', title: 'A hard requirement your profile doesn’t show — open the role for the phrase it’s based on' }, `Blocked: ${L.gates.label}`));
+    if (L && riskyScam(j)) out.push(h('span', { class: 'pill risk scam', title: L.scam.signals.map((x) => x.label).join('\n') }, icon('warn'), 'Scam signals'));
+    if (L && riskyGhost(j)) out.push(h('span', { class: 'pill risk', title: L.ghost.signals.map((x) => x.label).join('\n') }, `Ghost risk: ${GHOST_SHORT[L.ghost.signals.slice().sort((a, b) => (b.key === 'reposted') - (a.key === 'reposted'))[0]?.key] ?? L.ghost.level}`));
+    else if (j.age_days != null && j.age_days > OLDER_AFTER && j.open) out.push(h('span', { class: 'pill soft', title: ageText(j) }, 'Older posting'));
+    return out;
+  }
+  function legitSec(j, flags = []) {
+    const L = j.legit;
+    const items = [];
+    const li = (cls, ic, text, sub) => h('li', {}, h('span', { class: `ic ${cls}` }, icon(ic)), h('span', {}, text, sub ? h('span', { class: 'sub' }, sub) : null));
+    const quote = (g) => [g.evidence ? `“${g.evidence}”` : null, g.detail].filter(Boolean).join(' — ');
+    for (const g of (L?.gates?.items ?? []).filter((x) => x.status !== 'ok')) {
+      items.push(li(g.status === 'blocked' ? 'blocker' : 'unclear', g.status === 'blocked' ? 'x' : 'minus', `${g.status === 'blocked' ? 'Likely blocked' : 'Check'}: ${g.label}`, quote(g)));
+    }
+    for (const x of L?.scam?.signals ?? []) items.push(li('blocker', 'warn', `Scam warning sign: ${x.label}`, x.evidence ? `“${x.evidence}”` : null));
+    for (const x of L?.ghost?.signals ?? []) items.push(li(riskyGhost(j) ? 'major' : 'minor', riskyGhost(j) ? 'warn' : 'dot', `Ghost-job risk: ${x.label}`, null));
+    if (L?.removed?.length) {
+      items.push(li('minor', 'eyeoff', `dossier removed ${plural(L.removed.length, 'hidden or instruction-like passage')} from this posting before anyone read it`,
+        L.removed.slice(0, 2).map((r) => `${r.reason}${r.text ? `: “${r.text}”` : ''}`).join(' · ')));
+    }
+    if (j.age_days != null && j.age_days > OLDER_AFTER && !(L?.ghost?.signals ?? []).some((x) => x.key === 'old')) items.push(li('minor', 'dot', `Older posting — ${ageText(j).toLowerCase()}`, null));
+    for (const f of flags) items.push(li('major', 'warn', f, null));
+    if (!items.length) return null;
+    const risky = L && (isBlocked(j) || riskyGhost(j) || riskyScam(j) || L.gates?.status === 'unclear');
+    return sec('Worth knowing', null, h('ul', { class: 'checks' }, items),
+      risky ? h('p', { class: 'hint' }, 'Risk signals from the posting and dossier’s re-scans — not verdicts. The role stays on the board; check the source before you spend time on it, and tell Claude if a gate is wrong (your profile may be missing a language or a permit).') : null);
+  }
+
   // ------------------------------------------------------------ tabs + filtering
   const TABS = [
     { key: 'matches', label: 'Matches', test: (j) => j.verdict && ['strong', 'good'].includes(j.verdict.fit), sw: 'var(--strong)' },
@@ -129,6 +173,7 @@
     let list = S.jobs.filter((j) => baseVisible(j) && tab.test(j));
     if (ui.newOnly) list = list.filter((j) => j.is_new);
     if (ui.warmOnly) list = list.filter((j) => j.warm?.count);
+    if (ui.hideBlocked) list = list.filter((j) => !isBlocked(j));
     if (ui.country) list = list.filter((j) => (j.location?.country ?? '—') === ui.country);
     if (ui.q) {
       const words = ui.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -234,6 +279,7 @@
   }
   function buildTools() {
     const input = h('input', { type: 'search', placeholder: 'Search roles', 'aria-label': 'Search roles', oninput: (e) => { ui.q = e.target.value; renderList(); renderDetail(); } });
+    input.value = ui.q;
     const country = h('select', { 'aria-label': 'Country', onchange: (e) => { ui.country = e.target.value; persist(); renderList(); renderDetail(); } });
     const sort = h('select', { 'aria-label': 'Sort', onchange: (e) => { ui.sort = e.target.value; persist(); renderList(); } },
       h('option', { value: 'fit' }, 'Best fit'), h('option', { value: 'new' }, 'Newest'), h('option', { value: 'title' }, 'A–Z'));
@@ -242,14 +288,16 @@
       const b = h('button', { class: 'toggle', type: 'button', 'aria-pressed': String(ui[key]), onclick: () => { ui[key] = !ui[key]; b.setAttribute('aria-pressed', String(ui[key])); render(); } }, label);
       return b;
     };
-    $('#tools').replaceChildren(
+    $('#tools').replaceChildren(...[
       h('div', { class: 'search' }, icon('search'), input, h('kbd', {}, '/')),
       h('div', { class: 'select' }, country, icon('chev')),
       h('div', { class: 'select' }, sort, icon('chev')),
       tog('newOnly', 'New'),
       S?.warm?.count ? tog('warmOnly', 'People you know') : null,
+      S?.totals?.blocked ? tog('hideBlocked', `Hide blocked (${S.totals.blocked})`) : null,
       tog('showHidden', 'Dismissed'),
-    );
+    ].filter(Boolean)); // replaceChildren would print a null as the text "null"
+
   }
   function renderCountries() {
     const sel = $('#tools select[aria-label="Country"]');
@@ -272,6 +320,7 @@
     const r = activeReq(j);
     if (r) tags.push(requestPill(r));
     if (j.is_new) tags.push(h('span', { class: 'pill new' }, 'New'));
+    tags.push(...legitPills(j));
     if (j.warm?.count) {
       const near = j.warm.people.filter((p) => p.match === 'exact' && (p.why === 'team' || p.why === 'recruiting')).length;
       tags.push(h('span', { class: 'pill warm', title: j.warm.people.filter((p) => p.match === 'exact').map((p) => `${p.name}${p.position ? ` — ${p.position}` : ''}`).join('\n') },
@@ -280,6 +329,7 @@
     const also = (j.pre?.criteria_met ?? []).find((m) => /^country: .+\(/.test(m));
     if (also) tags.push(h('span', { class: 'pill met' }, `Also in ${also.replace(/^.*\((.*)\)$/, '$1').split(',')[0]}`));
     if (!j.open) tags.push(h('span', { class: 'pill closed' }, 'Closed'));
+    if (j.salary) tags.push(h('span', { class: 'pill soft', title: 'Pay as the posting states it' }, j.salary));
     if (j.application && !r) tags.push(h('span', { class: `pill ${j.application.stage === 'drafted' ? 'drafted' : 'applied'}` }, j.application.stage === 'drafted' ? 'CV drafted' : j.application.stage[0].toUpperCase() + j.application.stage.slice(1)));
     if (j.in_screen) tags.push(h('span', { class: 'pill state' }, 'Queued for screening'));
     if (!j.verdict) for (const f of (j.pre?.flags ?? []).slice(0, 2)) tags.push(h('span', { class: 'pill flag' }, f));
@@ -301,6 +351,7 @@
       j.location?.text ? h('span', {}, flagOf(j.location.country) ? h('span', { class: 'flag', 'aria-hidden': 'true' }, flagOf(j.location.country)) : null, j.location.text.split(',').slice(0, 2).join(',')) : null,
       j.seniority ? h('span', {}, j.seniority) : null,
       j.department ? h('span', {}, j.department.split(' · ').pop()) : null,
+      j.age_days != null ? h('span', { class: 'age' }, ageText(j, true)) : null,
     ])),
     v?.headline ? h('p', { class: 'hl' }, v.headline) : null,
     h('div', { class: 'tags' }, rowTags(j)));
@@ -319,7 +370,7 @@
       wait: ['Everything is screened', 'Every role that matched has a verdict.'],
       mine: ['No CVs yet', 'Open a role and choose “Generate CV + cover letter”.'],
     };
-    const [title, text] = (ui.q || ui.country || ui.newOnly) ? ['Nothing matches these filters', 'Clear the search or pick another country.'] : msgs[ui.tab] ?? ['Nothing here', ''];
+    const [title, text] = (ui.q || ui.country || ui.newOnly || ui.hideBlocked) ? ['Nothing matches these filters', 'Clear the search or pick another country.'] : msgs[ui.tab] ?? ['Nothing here', ''];
     return h('div', { class: 'empty' }, icon('inbox'), h('b', {}, title), h('p', {}, text));
   }
   function renderList() {
@@ -454,6 +505,7 @@
     if (v.location_note) facts.push(['Location', v.location_note]);
     facts.push(['Cover letter', { required: 'Required', requested: 'Requested', optional: 'Optional', 'not-mentioned': 'Not mentioned' }[v.cover_letter] ?? 'Not mentioned']);
     if (j.employment) facts.push(['Contract', j.employment]);
+    facts.push(['Pay', j.salary ? `${j.salary} (as the posting states it)` : 'Not stated — ask Claude what you may ask for (pay rights)']);
     body.push(sec('Details', null, h('div', { class: 'facts' }, facts.map(([k, val]) => h('div', { class: 'fact' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, val))))));
     if (j.description) {
       const open = ui.postingOpen.has(j.id);
@@ -472,7 +524,8 @@
     if (p.matched_skills?.length) body.push(sec('Your skills it mentions', p.matched_skills.length, h('div', { class: 'skills' }, p.matched_skills.map((s) => h('span', { class: 'pill soft' }, s)))));
     const met = (p.criteria_met ?? []).map((m) => m.replace(/^(\w+): /, (x, k) => `${k[0].toUpperCase()}${k.slice(1)}: `));
     if (met.length) body.push(sec('Matches what you asked for', null, h('ul', { class: 'checks' }, met.map((m) => h('li', {}, h('span', { class: 'ic ok' }, icon('check')), h('span', {}, m))))));
-    if (p.flags?.length) body.push(sec('Worth knowing', null, h('ul', { class: 'checks' }, p.flags.map((f) => h('li', {}, h('span', { class: 'ic major' }, icon('warn')), h('span', {}, f))))));
+    const worth = legitSec(j, p.flags ?? []);
+    if (worth) body.push(worth);
     if (j.url) body.push(h('div', {}, h('a', { class: 'btn', href: j.url, target: '_blank', rel: 'noopener noreferrer' }, `Read the posting on ${host(j.url)}`, icon('ext'))));
     return body;
   }
@@ -488,7 +541,7 @@
       also ? h('span', { class: 'pill met' }, `Also in ${also.replace(/^.*\((.*)\)$/, '$1')}`) : null,
       j.department ? h('span', {}, j.department) : null,
       j.seniority ? h('span', {}, j.seniority) : null,
-      j.posted_at ? h('span', {}, `Posted ${fmtDate(j.posted_at)}`) : null,
+      j.age_days != null ? h('span', { title: j.posted_at ? fmtDate(j.posted_at) : j.first_seen ? `First seen ${fmtDate(j.first_seen)}` : null }, ageText(j)) : null,
       j.is_new ? h('span', { class: 'pill new' }, 'New') : null,
       !j.open ? h('span', { class: 'pill closed' }, 'Closed') : null,
     ]);
@@ -501,6 +554,7 @@
     const body = j.verdict ? verdictBody(j) : preBody(j);
     const warm = warmSec(j);
     if (warm) body.splice(1, 0, warm);
+    if (j.verdict) { const worth = legitSec(j); if (worth) body.splice(1, 0, worth); }
     d.replaceChildren(head, h('div', { class: 'd-body' }, body));
     d.dataset.for = j.id;
     d.scrollTop = scrollTop;
@@ -532,7 +586,7 @@
   }
 
   // ------------------------------------------------------------ render
-  let toolsBuilt = false;
+  let toolsBuilt = '';
   function render() {
     if (!S) { renderList(); renderDetail(); return; }
     if (!ui.tab || !TABS.some((t) => t.key === ui.tab) || (!tabCount(TABS.find((t) => t.key === ui.tab)) && !ui.q)) ui.tab = defaultTab();
@@ -542,7 +596,9 @@
     renderHero();
     if (!ui.editCriteria) renderCriteria();
     renderTabs();
-    if (!toolsBuilt) { buildTools(); toolsBuilt = true; }
+    // Rebuilt only when a conditional toggle appears or goes (keeps the search box focus otherwise).
+    const toolsKey = `${Boolean(S.warm?.count)}:${S.totals.blocked ?? 0}`;
+    if (toolsBuilt !== toolsKey) { buildTools(); toolsBuilt = toolsKey; }
     renderCountries();
     renderList();
     renderDetail();
