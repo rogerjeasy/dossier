@@ -1,0 +1,9 @@
+{
+  "writer": "skills-summary-writer",
+  "description": "AI-voice lexicon in the summary (warnings, never silent).",
+  "expect": [ { "check": "lint_warning", "match": "passionate" }, { "check": "lint_warning", "match": "leveraged" } ],
+  "output": {
+    "headline": "AI Engineer",
+    "summary": "Passionate, results-driven engineer who leveraged Python and FastAPI to deliver cutting-edge agentic platforms.",
+    "sections": [] }
+}

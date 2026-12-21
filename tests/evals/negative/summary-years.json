@@ -1,0 +1,6 @@
+{
+  "writer": "skills-summary-writer",
+  "description": "Summary claims years of experience and a technology that the profile does not support.",
+  "expect": [ { "check": "guardrails", "match": "summary: number \"7\"" }, { "check": "guardrails", "match": "summary: mentions \"Snowflake\"" } ],
+  "output": { "headline": "AI Engineer", "summary": "AI engineer with 7 years of Python and Snowflake experience.", "sections": [] }
+}

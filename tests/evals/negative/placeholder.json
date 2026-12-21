@@ -1,0 +1,7 @@
+{
+  "writer": "experience-writer",
+  "description": "Template placeholders left in a bullet.",
+  "expect": [ { "check": "lint", "match": "XX%" } ],
+  "output": { "sections": [ { "key": "experience", "entries": [ { "ref": "experience:acme", "bullets": [
+    { "from": "acme-fullstack", "text": "Developed full-stack features in React and FastAPI that cut review time by XX% for [team]." } ] } ] } ] }
+}

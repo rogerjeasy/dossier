@@ -1,0 +1,13 @@
+{
+  "writer": "skills-summary-writer",
+  "description": "Headline, summary and skills drawn only from the profile.",
+  "output": {
+    "headline": "AI Engineer",
+    "summary": "Full-stack and **AI engineer** building agentic platforms with Python, FastAPI and React, used across 6 teams.",
+    "sections": [
+      { "key": "skills", "languages": true, "rows": [
+        { "label": "Programming languages", "items": ["Python", "TypeScript", "Go"] },
+        { "label": "Cloud & DevOps", "items": ["Azure", "Docker", "Kubernetes"] } ] }
+    ]
+  }
+}

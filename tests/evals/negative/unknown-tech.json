@@ -1,0 +1,9 @@
+{
+  "writer": "experience-writer",
+  "description": "A technology the entry never used (Kubernetes is a profile skill, but not in this job) and a skill the profile lacks.",
+  "expect": [ { "check": "guardrails", "match": "mentions \"Kubernetes\", which is not in experience:beta" }, { "check": "guardrails", "match": "skills: \"Snowflake\" is not a skill in the profile" } ],
+  "output": { "sections": [
+    { "key": "experience", "entries": [ { "ref": "experience:beta", "bullets": [
+      { "from": "beta-train", "text": "Led training of video-based emotion recognition models with PyTorch on Kubernetes." } ] } ] },
+    { "key": "skills", "rows": [ { "label": "Data", "items": ["SQL", "Snowflake"] } ] } ] }
+}

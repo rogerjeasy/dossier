@@ -1,0 +1,93 @@
+version: 1
+personal:
+  first_name: Alex
+  last_name: Example
+  address: { street: Musterstrasse 1, postal_code: "8000", city: Zurich, country: { en: Switzerland, fr: Suisse, de: Schweiz } }
+  phone: "+41 79 000 00 00"
+  email: alex@example.com
+  github: alexexample
+  linkedin: alex-example
+  nationality: { en: Canadian, fr: Canadienne, de: Kanadisch }
+  permit: B
+  marital_status: { en: Single, fr: Célibataire, de: ledig }
+  date_of_birth: "1995-03-07"
+  photo: photo.png
+languages:
+  - { name: { en: English, fr: Anglais, de: Englisch }, level: C2 }
+  - { name: { en: French, fr: Français, de: Französisch }, level: C1 }
+experience:
+  - id: acme
+    status: confirmed
+    org: Acme Insurance
+    location: { en: "Zurich, Switzerland", fr: "Zurich, Suisse" }
+    start: 2025-11
+    end: present
+    titles:
+      en: [Full Stack Engineer (Working Student), Full Stack Engineer – Claims Automation & AI]
+      fr: [Ingénieur Full Stack (étudiant)]
+    tech: [Python, FastAPI, React, TypeScript, Azure, OpenAI, AKS]
+    bullets:
+      - id: acme-agents
+        tags: [ai-agents, platform]
+        en:
+          - Built a centralized agentic engineering platform focused on reliability, evaluation and reuse of AI agents across 6 teams.
+        fr:
+          - Conception d'une plateforme centralisée d'ingénierie agentique axée sur la fiabilité, l'évaluation et la réutilisation des agents IA dans 6 équipes.
+      - id: acme-fullstack
+        tags: [full-stack]
+        en: [Developed full-stack features in React and FastAPI following modern best practices.]
+  - id: beta
+    status: confirmed
+    org: Beta AI
+    location: Zurich, Switzerland
+    start: 2023-01
+    end: 2023-03
+    titles: { en: [Machine Learning Engineer Intern] }
+    tech: [PyTorch, OpenCV]
+    bullets:
+      - id: beta-train
+        en: [Led training of video-based emotion recognition models with PyTorch.]
+education:
+  - id: msc-ds
+    status: confirmed
+    degree: { en: MSc in Applied Information and Data Science, fr: MSc en science de l'information et des données appliquées }
+    institution: Example University of Applied Sciences and Arts
+    location: { en: Switzerland, fr: Suisse }
+    start: 2024-09
+    end: 2027-02
+projects:
+  - id: helper
+    status: confirmed
+    name: helper-plugin
+    tagline: { en: End-to-End Workflow Plugin }
+    links: [ { url: "https://github.com/alexexample/helper-plugin" } ]
+    tech: [Node.js, JSON Schema, GitHub Actions]
+    start: 2026-08
+    end: present
+    bullets:
+      - id: helper-1
+        en: [Designed a plugin with 17 commands and 8 subagents that cut setup overhead by ~50%.]
+hackathons:
+  - id: ember
+    status: confirmed
+    project: "Ember: Migration Agent"
+    award: { en: "2nd Place, Observability Track", fr: "2e place, piste Observabilité" }
+    event: Example Cloud Agent Hackathon
+    location: Online
+    date: 2026-05
+    links: [ { url: "https://devpost.com/software/ember" } ]
+    tech: [Vertex AI, Gemini, FastAPI, Cloud Run]
+    bullets:
+      - id: ember-1
+        en: [Built a 4-agent system on Vertex AI Agent Builder powered by Gemini.]
+references:
+  - id: prof-a
+    status: confirmed
+    name: Prof. Dr. Jane Doe
+    role: Head of AI Group
+    institution: University of Basel
+    email: jane@example.org
+skills:
+  categories:
+    - { id: lang, label: { en: Programming languages, fr: Langages }, items: [Python, Go, TypeScript, Java, SQL] }
+    - { id: cloud, label: { en: Cloud & DevOps }, items: [Azure, GCP, Docker, Terraform, Kubernetes] }

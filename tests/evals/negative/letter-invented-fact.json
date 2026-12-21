@@ -1,0 +1,6 @@
+{
+  "writer": "cover-letter-writer",
+  "description": "Letter claims a number and a technology that neither the profile nor the posting supports.",
+  "expect": [ { "check": "truth", "match": "number \"25\"" }, { "check": "truth", "match": "\"Snowflake\"" } ],
+  "letter": { "paragraphs": [ "At Acme Insurance I led 25 engineers building Snowflake pipelines for Example Bank's peers." ] }
+}

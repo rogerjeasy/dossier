@@ -1,0 +1,8 @@
+{
+  "writer": "experience-writer",
+  "description": "A metric the entry does not contain (40 teams, 30%).",
+  "expect": [ { "check": "guardrails", "match": "number \"40\"" }, { "check": "guardrails", "match": "number \"30%\"" } ],
+  "output": { "sections": [ { "key": "experience", "entries": [
+    { "ref": "experience:acme", "bullets": [
+      { "from": "acme-agents", "text": "Built a centralized agentic engineering platform adopted by 40 teams, cutting agent failures by 30%." } ] } ] } ] }
+}

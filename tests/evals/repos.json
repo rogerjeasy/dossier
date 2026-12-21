@@ -1,0 +1,9 @@
+{
+  "_comment": "GitHub scan fixture for the evals: what <workspace>/github/repos.json would hold for the fixture profile (alexexample). Private repo names must never reach a resume.",
+  "includes_private": true,
+  "repos": [
+    { "name": "helper-plugin", "full_name": "alexexample/helper-plugin", "owner": "alexexample", "owned": true, "private": false },
+    { "name": "secret-bank-poc", "full_name": "alexexample/secret-bank-poc", "owner": "alexexample", "owned": true, "private": true },
+    { "name": "acme-claims-triage", "full_name": "acme-insurance/acme-claims-triage", "owner": "acme-insurance", "owned": false, "private": true }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "writer": "experience-writer",
+  "description": "A bullet sourced from another entry (moves Acme's agent platform into the Beta internship).",
+  "expect": [ { "check": "guardrails", "match": "source bullet \"acme-agents\" not in this entry" } ],
+  "output": { "sections": [ { "key": "experience", "entries": [ { "ref": "experience:beta", "bullets": [
+    { "from": "acme-agents", "text": "Built a centralized agentic engineering platform focused on reliability and reuse of AI agents." } ] } ] } ] }
+}

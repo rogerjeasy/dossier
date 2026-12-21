@@ -1,0 +1,17 @@
+{
+  "lang": "en", "country": "CH", "region": "CH-DE",
+  "header": { "headline": "AI Engineer", "include": { "photo": true, "nationality": true, "permit": true, "date_of_birth": false, "marital_status": false } },
+  "summary": "Full-stack and **AI engineer** building agentic platforms with Python, FastAPI and React.",
+  "sections": [
+    { "key": "experience", "entries": [
+      { "ref": "experience:acme", "title": "Full Stack Engineer – Claims Automation & AI", "bullets": [
+        { "from": "acme-agents", "text": "Built a centralized **agentic engineering platform** focused on reliability, evaluation and reuse of AI agents across 6 teams." },
+        { "from": "acme-fullstack", "text": "Developed full-stack features in React and FastAPI following modern best practices." } ] },
+      { "ref": "experience:beta", "bullets": [ { "from": "beta-train", "text": "Led training of video-based emotion recognition models with PyTorch." } ] } ] },
+    { "key": "education", "entries": [ { "ref": "education:msc-ds" } ] },
+    { "key": "skills", "languages": true, "rows": [ { "label": "Programming languages", "items": ["Python", "TypeScript", "Go"] }, { "label": "Cloud & DevOps", "items": ["Azure", "Docker", "Kubernetes"] } ] },
+    { "key": "projects", "entries": [ { "ref": "projects:helper", "bullets": [ { "from": "helper-1", "text": "Designed a plugin with 17 commands and 8 subagents that cut setup overhead by ~50%." } ] } ] },
+    { "key": "hackathons", "entries": [ { "ref": "hackathons:ember", "bullets": [ { "from": "ember-1", "text": "Built a 4-agent system on Vertex AI Agent Builder powered by Gemini." } ] } ] },
+    { "key": "references", "entries": [ { "ref": "references:prof-a" } ] }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "writer": "education-writer",
+  "description": "Education and references, no bullets invented.",
+  "output": {
+    "sections": [
+      { "key": "education", "entries": [ { "ref": "education:msc-ds" } ] },
+      { "key": "references", "entries": [ { "ref": "references:prof-a" } ] }
+    ]
+  }
+}

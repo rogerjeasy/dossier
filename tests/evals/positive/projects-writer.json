@@ -1,0 +1,15 @@
+{
+  "writer": "projects-writer",
+  "description": "Projects and hackathons with every number from the entry and a tech subset.",
+  "output": {
+    "sections": [
+      { "key": "projects", "entries": [
+        { "ref": "projects:helper", "tech": ["Node.js", "GitHub Actions"], "why": "agentic tooling",
+          "bullets": [ { "from": "helper-1", "text": "Designed a plugin with **17 commands** and 8 subagents that cut setup overhead by ~50%." } ] } ] },
+      { "key": "hackathons", "entries": [
+        { "ref": "hackathons:ember", "why": "multi-agent system, award",
+          "bullets": [ { "from": "ember-1", "text": "Shipped a 4-agent system on Vertex AI Agent Builder powered by Gemini." } ] } ] }
+    ],
+    "dropped": []
+  }
+}

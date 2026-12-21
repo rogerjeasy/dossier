@@ -1,0 +1,11 @@
+{
+  "writer": "cover-letter-writer",
+  "description": "Letter paragraphs: the user's facts from the profile, company facts from the posting.",
+  "letter": {
+    "paragraphs": [
+      "Example Bank is looking for an AI Engineer with strong Python and FastAPI. At Acme Insurance I built a centralized agentic engineering platform used across 6 teams, with FastAPI services and React front ends.",
+      "Outside work, I designed a plugin with 17 commands and 8 subagents, and my team placed 2nd in the Observability Track of the Example Cloud Agent Hackathon with a 4-agent system on Gemini.",
+      "I would welcome the chance to discuss how this experience fits your team."
+    ]
+  }
+}

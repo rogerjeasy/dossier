@@ -1,0 +1,7 @@
+{
+  "writer": "projects-writer",
+  "description": "A bullet padded far beyond its source (>+50% words).",
+  "expect": [ { "check": "guardrails", "match": "longest source variant (>+50%)" } ],
+  "output": { "sections": [ { "key": "hackathons", "entries": [ { "ref": "hackathons:ember", "bullets": [
+    { "from": "ember-1", "text": "Built a 4-agent system on Vertex AI Agent Builder powered by Gemini that automatically reads legacy services, understands their behaviour, plans the migration, writes the replacement code and verifies it end to end." } ] } ] } ] }
+}

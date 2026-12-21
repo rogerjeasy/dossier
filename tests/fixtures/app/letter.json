@@ -1,0 +1,15 @@
+{
+  "style": "ch", "lang": "en", "country": "CH", "region": "CH-DE",
+  "date": "2026-10-28", "place": "Zurich",
+  "recipient": { "company": "Example Bank AG", "contact": "Ms. Maria Muster", "department": "Talent Acquisition", "street": "Bahnhofstrasse 1", "postal_city": "8001 Zurich" },
+  "subject": "Application: AI Engineer (Ref. 12345)",
+  "salutation": "Dear Ms. Muster,",
+  "paragraphs": [
+    "Your team is building an internal agent platform, and that is exactly the work I do today at Acme Insurance, where I help build a centralized agentic engineering platform focused on reliability, evaluation and reuse of AI agents across 6 teams. I am applying for the AI Engineer role because it would let me take that work into production banking systems.",
+    "In my current role I develop full-stack features in React and FastAPI and integrate AI services into internal applications. Before that, at Beta AI, I led the training of video-based emotion recognition models with PyTorch. Outside work, my team won 2nd Place in the Observability track of the Example Cloud Agent Hackathon with a 4-agent system built on Vertex AI Agent Builder and Gemini, which taught me how to ship agent systems under pressure while keeping them observable.",
+    "Example Bank's focus on responsible AI in regulated environments matches how I already work: evaluation first, clear contracts between agents and services, and honest reporting of what a model can and cannot do. I hold a Swiss B permit and can start after a one-month notice period.",
+    "I would welcome the opportunity to discuss how I can contribute to your team."
+  ],
+  "closing": "Kind regards,",
+  "enclosures": ["CV"]
+}

@@ -1,0 +1,7 @@
+{
+  "writer": "projects-writer",
+  "description": "Names a private repository (alexexample/secret-bank-poc) on the resume.",
+  "expect": [ { "check": "private", "match": "secret-bank-poc" } ],
+  "output": { "sections": [ { "key": "projects", "entries": [ { "ref": "projects:helper", "bullets": [
+    { "from": "helper-1", "text": "Designed a plugin with 17 commands and 8 subagents, reused in secret-bank-poc, that cut setup overhead by ~50%." } ] } ] } ] }
+}
