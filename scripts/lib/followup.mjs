@@ -13,7 +13,10 @@ export const CADENCE = {
   reminders: true,      // session-start digest on/off
 };
 
-export const SENT_KINDS = ['referral-ask', 'follow-up', 'thank-you', 'withdrawal', 'other'];
+export const SENT_KINDS = ['referral-ask', 'follow-up', 'thank-you', 'withdrawal', 'data-request', 'other'];
+
+/** Days a company has to answer a data-access request (GDPR: one month; FADP: 30 days). */
+export const DATA_REQUEST_DAYS = 30;
 
 export function cadenceFrom(prefs) {
   const f = prefs?.followups ?? {};
@@ -96,10 +99,19 @@ export function nextStep(a, s, now, cfg = CADENCE) {
       return { kind: 'follow-up', due: addDays(touched, wait), draft: 'follow-up',
         label: `${what} ${on ? `on ${on}` : `stage since ${ref}`}, no news for ${days(touched, now)} d — follow up?` };
     }
-    case 'offer':
+    case 'offer': {
+      const dl = a.offer_deadline && /^\d{4}-\d{2}-\d{2}$/.test(a.offer_deadline) ? a.offer_deadline : null;
+      if (dl) return { kind: 'decide', due: addDays(dl, -3) < now ? now : addDays(dl, -3), label: dl < now ? `offer deadline ${dl} has passed — ask for more time if you still need it` : `decide on the offer by ${dl} (${days(now, dl)} d left)` };
       return { kind: 'decide', due: entry?.at ?? now, label: `offer ${days(entry?.at ?? now, now)} d ago — decide, negotiate or ask for time` };
-    default:
-      return null;
+    }
+    default: {
+      // Closed: only a pending data-access request still has a clock.
+      const dr = after('data-request', '0000').at(-1);
+      if (!dr || (s?.data_request?.answered_at && s.data_request.answered_at >= dr.at)) return null;
+      const due = addDays(dr.at, DATA_REQUEST_DAYS);
+      return { kind: 'data-request', due,
+        label: due <= now ? `data request sent ${days(dr.at, now)} d ago, no answer — the deadline passed (${due}); a reminder, then the regulator` : `data request sent ${days(dr.at, now)} d ago — answer due by ${due}` };
+    }
   }
 }
 

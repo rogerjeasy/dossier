@@ -136,6 +136,7 @@ export function appInfo(dir, now) {
     finalized: fs.readdirSync(dir).some((f) => /_CV_.*\.pdf$/i.test(f)),
     interview_pack: fs.existsSync(path.join(dir, 'interview.md')),
     ready_at: s.variant?.at ?? null,
+    offer_deadline: readJsonIf(path.join(dir, 'offer.json'))?.deadline ?? null,
     contacts: s.contacts ?? [], sent: s.sent ?? [], snooze_until: s.snooze_until ?? null,
     lang: s.variant?.lang ?? readJsonIf(path.join(dir, 'selection.json'))?.lang ?? null,
     status: s,
@@ -160,6 +161,7 @@ function hintFor(a, now) {
     const ty = sentOf('thank-you').filter((x) => x.at >= entry.on).at(-1);
     return ty ? `thank-you sent ${daysBetween(ty.at, now)} d ago` : `${a.stage === 'screen' ? 'screening call' : 'interview'} on ${entry.on}`;
   }
+  if (CLOSED.has(a.stage) && step?.kind === 'data-request') return step.label;
   if (a.stage === 'drafted' && sentOf('referral-ask').length && step?.kind === 'referral-nudge') {
     return due ? step.label : `referral ask sent ${daysBetween(sentOf('referral-ask').at(-1).at, now)} d ago — waiting on it`;
   }
@@ -307,8 +309,8 @@ export function sprayWarning(workspace, company, { now = today(), exclude = null
 
 // ------------------------------------------------------------------ follow-through
 
-const KIND_LABEL = { deadline: 'Deadline', apply: 'Apply', 'referral-nudge': 'Referral', 'follow-up': 'Follow up', 'thank-you': 'Thank-you', prep: 'Prepare', decide: 'Decide', close: 'Close out' };
-const KIND_ORDER = ['deadline', 'thank-you', 'decide', 'prep', 'follow-up', 'referral-nudge', 'close', 'apply'];
+const KIND_LABEL = { deadline: 'Deadline', apply: 'Apply', 'referral-nudge': 'Referral', 'follow-up': 'Follow up', 'thank-you': 'Thank-you', prep: 'Prepare', decide: 'Decide', close: 'Close out', 'data-request': 'Data req.' };
+const KIND_ORDER = ['deadline', 'thank-you', 'decide', 'prep', 'follow-up', 'referral-nudge', 'data-request', 'close', 'apply'];
 
 /**
  * What needs doing across all applications: `due` (today or overdue) and `upcoming` (next

@@ -9,6 +9,7 @@ import { workspaceDir, today } from './util.mjs';
 import { loadPreferences } from './profile.mjs';
 import { agenda } from './ledger.mjs';
 import { cadenceFrom } from './followup.mjs';
+import { readPause } from './pace.mjs';
 
 const MAX_LISTED = 4;
 
@@ -24,7 +25,7 @@ export function clean(s, max = 60) {
 
 export function digest(ws, { now = today(), statePath = path.join(ws, 'applications', '.digest.json'), force = false } = {}) {
   const prefs = loadPreferences(ws);
-  if (!cadenceFrom(prefs).reminders) return null;
+  if (!cadenceFrom(prefs).reminders || readPause(ws, now)) return null; // a paused search gets no reminders
   const r = agenda(ws, { now, prefs, horizon: 0 });
   if (!r.due.length) return null;
   const keys = r.due.map((x) => `${x.app}:${x.kind}:${x.due}`);

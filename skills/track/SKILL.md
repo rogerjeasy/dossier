@@ -1,6 +1,6 @@
 ---
 name: track
-description: Track what happened to each dossier application after the PDF and keep it moving — "I applied to X", "I got an interview at X on Tuesday", "they rejected me", "status", "follow-ups", "what should I chase?", "draft the thank-you for X", "I sent it", "the recruiter is Jane Smith", "check my email for replies", "what's working?" — records stages, contacts and what was sent in status.json, shows a board with ages and follow-up hints, an agenda of due follow-ups / thank-you notes / decisions, drafts them in the application's language, reads employer emails into proposed updates the user confirms, and gives interview-rate insights from their own data.
+description: Track what happened to each dossier application after the PDF and keep it moving — "I applied to X", "I got an interview at X on Tuesday", "they rejected me", "status", "follow-ups", "what should I chase?", "draft the thank-you for X", "I sent it", "the recruiter is Jane Smith", "check my email for replies", "what's working?", "how am I doing this week?", "pause my search", "why was I rejected?" — records stages, contacts and what was sent in status.json, shows a board with ages and follow-up hints, an agenda of due follow-ups / thank-you notes / decisions, drafts them in the application's language, reads employer emails into proposed updates the user confirms, and gives interview-rate insights from their own data.
 ---
 
 # dossier: track
@@ -33,6 +33,10 @@ Every change is appended to `APP/status.json` `history` with the date (schemas.m
 | "I sent it", "I followed up with Acme", "sent the thank-you" | `dossier sent APP --kind follow-up\|thank-you\|withdrawal\|referral-ask\|other [--to NAME] [--file APP/outreach/<kind>.txt]` |
 | "pause Acme for two weeks", "stop reminding me about Beta" | `dossier snooze APP --days 14` / `--until DATE`; `--off` to undo; "I'm done with it" → a closing stage instead |
 | a pasted employer email, "check my email for replies" | § Employer emails |
+| "how am I doing this week?", "set a goal of 5 applications a week" | `dossier pace --text` (§ Pace) |
+| "I need a break", "pause my search for two weeks", "I'm back" | `dossier pause --weeks 2 [--reason …]` / `--off` |
+| "are dossier's scores any good for me?", "which channel works?" | `dossier calibrate --text` |
+| "why was I rejected?", "can I get my data?" | `dossier data-request APP` (§ After a rejection) |
 
 Finding `APP`: match the company (and role, if given) against `dossier status` output
 (`groups[].apps[].company/role/app`). One match → use it. Several → the most recent
@@ -57,6 +61,14 @@ website" = `career-site`). Unclear → omit `--route`; never ask just for the ro
   on without the user: a follow-up email is drafted only when they ask (§ Follow-through).
 - A date in the user's words ("on Tuesday", "next Thursday at 2") → resolve it and pass `--on`;
   the agenda then offers the interview pack before it and a thank-you note right after.
+- After a call or interview happened: offer a quick debrief once (interview skill § Round
+  debriefs: who they met, what was asked, what they promised to send). The thank-you draft then
+  uses it (`followup-facts` → `debrief`), and practice targets what went badly.
+- Stage `offer`: run the **offer** skill (`dossier offer set APP …`; with several offers,
+  `dossier offer compare`; pay rights and negotiation drafts there). An offer `deadline` shows
+  on the agenda three days before.
+- Stage `rejected` and the same must-have keeps coming up missing: offer the **upskill** skill
+  once ("this is the third role that asked for Kubernetes").
 
 ## Follow-through
 
@@ -111,6 +123,39 @@ Paste or connector, the result is always a **proposal** the user confirms.
   the email gives a date). A rejection gets a one-line, kind acknowledgement — no pep talk.
 - No connector and no paste: say the user can paste an email any time; never ask for a password.
 
+## Pace
+
+Job searching is hard on people: about half report harm to their mental health, and choosing
+applications selectively is the most common way people cope. So dossier counts **effort the user
+controls** (tailored applications, referral asks, follow-ups and thank-yous, practice sessions),
+never outcomes, and it never counts streaks.
+
+- `dossier pace --text` shows this week's counts against the user's own goals
+  (`preferences.yaml` → `pacing: {weekly: {applications: 5, referral_asks: 2, follow_ups: 3, practice: 1}}`).
+  Write goals only when the user names them; suggest them at most once.
+- When a goal is met, say so and stop. Never suggest applying to more roles, and never turn a
+  missed goal into a guilt line. Silence for 1–2 weeks after applying is normal; say so if
+  the user is worried.
+- `dossier pause` mutes the session reminders until the date (everything else stays). When the
+  user says they're exhausted or taking a break, offer it once.
+- The `context` line (a search commonly takes months) is for when the user is discouraged; use
+  it once, not as filler.
+
+## After a rejection
+
+Record it in one line and acknowledge it kindly, without a pep talk. Don't offer anything else unless
+the user asks why, or `dossier data-request APP` reports `fast_rejection` (rejected within 2 days, often
+an automated screen). Then offer once: "If you want to know what they hold on you and how any
+automated screening decided, I can draft a data-access request."
+
+`dossier data-request APP [--lang …]` returns the law (GDPR for the EU/EEA, UK GDPR, the Swiss
+FADP; none elsewhere), a letter in the application's language, the deadline and notes. Show the
+subject and body as a copyable block with the notes, and say it is a template, not legal advice.
+The user sends it themselves to the privacy contact in the company's privacy notice. Then:
+`dossier sent APP --kind data-request --file <the text>` — the agenda shows when the answer
+is due (30 days) and flags it if the deadline passes. When they answer:
+`dossier data-request APP --answered`.
+
 ## Insights
 
 `dossier insights` needs ≥ 5 applications with an outcome (a response, a rejection,
@@ -119,6 +164,11 @@ rates by route, coverage band, pages, letter and language with each group's `n`,
 plainly: "your data, small sample — these are correlations in your own applications, not
 causes". Groups marked `tiny` (n < 3) are listed but not interpreted. Never turn insights
 into advice to send more applications.
+
+`dossier calibrate --text` (≥ 8 outcomes) checks whether dossier's own scores lined up with this
+user's interviews: by scout fit, scout score band, screener score band, plus a funnel per channel.
+When the verdict is `inverted` or there is `no clear pattern`, say so plainly. The scores are
+not working for this user yet, so their own judgement should weigh more. Never present it as proof.
 
 ## Don't-spray check (used by apply)
 

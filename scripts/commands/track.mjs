@@ -13,6 +13,7 @@ import {
 import { checkAgainstProfile, LIMITS, normCompany } from '../lib/linkedin.mjs';
 import { SENT_KINDS, classifyEmail, matchEmail, nextStep, cadenceFrom } from '../lib/followup.mjs';
 import { loadConnections } from '../lib/warm.mjs';
+import { latestDebrief } from '../lib/practice.mjs';
 
 export const help = `  status [APP] [--text]          board of all applications by stage, with ages + follow-up hints
                                  (APP: that application's status.json)
@@ -186,7 +187,7 @@ export const commands = {
       applied: `follow up on ${nextStep({ stage: 'applied', applied_at: s.history.find((h) => h.stage === 'applied')?.at ?? today() }, s, today(), cadenceFrom(loadPreferences(workspaceDir())))?.due ?? 'in ~7 days'} if nothing comes back`,
       screen: 'offer the interview pack (interview skill)',
       interview: fs.existsSync(path.join(dir, 'interview.md')) ? `interview pack ready: ${path.join(dir, 'interview.md')}` : 'generate the interview pack now (interview skill)',
-      offer: 'decide; compare against other open applications (dossier status)',
+      offer: `record it: dossier offer set ${path.basename(dir)} --base … --currency … (offer skill); compare: dossier offer compare`,
     }[s.stage] ?? null;
     out({ app: dir, ...s, ...(next ? { next } : {}) });
   },
@@ -345,6 +346,7 @@ export function followupFacts(dir, kind) {
     stage: s.stage, stage_since: entry?.at ?? null, call_on: entry?.on ?? null, applied_at: applied,
     days_since_applied: applied ? daysBetween(applied, now) : null, route: s.route ?? null,
     history: s.history, contacts: s.contacts ?? [], sent_before: prev,
+    debrief: kind === 'thank-you' || kind === 'follow-up' ? latestDebrief(dir) : null,
     follow_ups_sent: count('follow-up'), max_follow_ups: cadenceFrom(loadPreferences(workspaceDir())).max,
     must_haves: (job.must_haves ?? []).slice(0, 3).map((m) => m.text),
     proof_points: proof,
@@ -353,7 +355,7 @@ export function followupFacts(dir, kind) {
       'Facts only from proof_points (already on the CV), the posting, history notes and contacts. Never invent a conversation, a name or a date.',
       'Write in `lang` (the application\'s language) unless the user asks otherwise; address the contact if there is one, else the usual greeting for the country.',
       'follow-up: role + the date applied, one line of fit, one easy ask ("is there anything else you need from me?"). The last allowed follow-up says so kindly. No guilt, no "just checking in".',
-      'thank-you: thank them for the call on call_on, one specific point from the history note if the user gave one, one line of fit. Nothing the user did not say happened.',
+      'thank-you: thank them for the call on call_on, one specific point from the history note or the debrief (interviewers, one topic from debrief.questions) if there is one, one line of fit. Nothing the user did not say happened; mention an open promise (e.g. a code sample) as attached only if the user attached it.',
       'withdrawal: thank them, withdraw clearly, a reason only if the user gave one, leave the door open.',
       'referral-ask: use the outreach skill rules (≤ 120 words, an easy out).',
       `Check before showing: dossier outreach-check --kind ${limitKey} --file <draft> --app <APP>.`,
