@@ -32,6 +32,7 @@ default:
   cover_letter: optional      # expected | common | optional
   letter_style: anglo
   summary: recommended        # recommended | optional | avoid
+  privacy_consent: omit       # expected | omit — data-protection consent line at the end (Italy)
   notes: Fallback when a country is not listed. Say so in the report.
 
 CH:
@@ -75,7 +76,10 @@ CH-FR:
 CH-IT:
   name: Switzerland (Italian-speaking / Ticino)
   languages: [it, en]
-  notes: Inferred from the rest of Switzerland (uncertain; no direct source).
+  notes: >
+    Inferred from the rest of Switzerland (uncertain; no direct source). Swiss letter layout
+    (`ch`) with Italian wording: "Gentile Signora / Egregio Signor <Cognome>," and "Distinti
+    saluti". No Italian-style GDPR consent line — Swiss data-protection law does not call for it.
 
 DE:
   name: Germany
@@ -137,6 +141,34 @@ FR:
   cover_letter: expected
   letter_style: fr-formal
   summary: recommended
+
+IT:
+  name: Italy
+  languages: [it, en]
+  personal:
+    photo: optional           # common on Italian CVs, not required
+    date_of_birth: optional   # traditional (Europass-style), increasingly left out
+    nationality: optional
+    permit: optional          # non-EU candidates: "permesso di soggiorno"
+    marital_status: omit
+    address: city             # uncertain: full address was traditional; city is now usual
+  date_format: "MM/YYYY"
+  full_date_format: long      # "21 dicembre 2026"
+  preferred_pages: 2
+  cefr_levels: true           # Europass made CEFR levels the norm
+  timeline: complete
+  references: omit            # "referenze disponibili su richiesta" is not needed
+  cover_letter: common        # "lettera di presentazione"; often requested, rarely mandatory
+  letter_style: it-formal
+  summary: recommended
+  privacy_consent: expected   # GDPR art. 13 / D.Lgs. 196/2003 line at the end of CV and letter
+  notes: >
+    Italian CVs and letters customarily end with a consent line ("Autorizzo il trattamento dei
+    miei dati personali ai sensi del Regolamento (UE) 2016/679 …") — recruiters expect it.
+    Europass is known but not required; a clean modern CV reads better. Letter: "Spett.le
+    <Azienda>", "Oggetto: Candidatura per la posizione di …", "Gentile Dott.ssa / Dott. <Cognome>,"
+    or "Gentili Responsabili,", closing "Cordiali saluti". Sources: career-guide conventions
+    (uncertain; no direct official source).
 
 UK:
   name: United Kingdom
