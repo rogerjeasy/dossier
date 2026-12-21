@@ -332,6 +332,90 @@ every number and technology must be in the referenced entries (`dossier intervie
 **`<workspace>/imports/Connections.csv`** — the user's LinkedIn data export (outreach skill);
 never scraped.
 
+### Around the application: watchlist, legitimacy, forms, pay, practice, pace
+
+**preferences.yaml** (top level, besides the keys above)
+- `gates: {needs_sponsorship: true|false, authorized: [CH, EU, UK], languages_min: B2, deal_breakers: ["on-call"], enabled: true}`
+  — hard gates for scout and `dossier legit`. Leave a key out to infer it from the profile:
+  `authorized` from `personal.nationality` (an EU/EFTA nationality covers EU/EFTA),
+  `personal.permit` (CH) and `personal.work_authorization`; `needs_sponsorship: false`
+  passes every authorisation gate; `languages_min` = the level assumed when a posting names a
+  language without one (default B2); `deal_breakers` = phrases that block a posting;
+  `enabled: false` turns gates off.
+- `watch: {reminders: true}` — the session-start watchlist notice.
+- `pacing: {weekly: {applications, referral_asks, follow_ups, practice, tailored}}` — the user's
+  own weekly effort goals (`dossier pace`); no key = no goal.
+- `segment: career-change|returner|new-grad|standard` (or a list) — `dossier segment detect`;
+  the apply skill passes it to profile-matcher.
+- `knockout:` also accepts `work_authorization` and `sponsorship` (yes/no or text, plain or
+  `{by_country, default}`), used by `dossier fill plan`; without them those questions are asked.
+
+**profile.yaml** additions
+- `career_breaks: [{id, start, end|present, reason: Loc}]` (top level) — the user's own short
+  reason; never rendered, never counted as experience; marks a timeline gap as explained.
+- `private: true` on a project / hackathon / open-source entry — no public link expected.
+- `credential_url` / `credential_id` on a certification entry (or `kind: certification`).
+
+**scouts/watch.json** — `{version: 1, seen_at, watches: {<scout folder>: {company, every:
+daily|weekly, added_at, last_run, last_ok, last_error, errors: [{at, error}] (last 5), runs,
+new: [{id, title, location, country, url, score, posted_at, first_seen, found_at, gate,
+gate_status: ok|unclear|blocked, ghost: low|medium|high, scam: none|low|medium|high}]}}}`;
+`new` = matching roles since the user last looked (`watch digest --mark-seen` empties it).
+`scouts/.watch-hook.json` = `{date, keys}` (once-a-day notice state).
+
+**SCOUT/legit.json** / **APP/legit.json** (risk signals, never verdicts) — scout:
+`{checked_at, note, legit: {<job id>: L}}`; application: `L` + `checked_at`, where
+L = `{ghost: {level: low|medium|high, signals: [{key: old|reposted|long-open|evergreen|no-salary,
+label, evidence?}]}, scam: {level: none|low|medium|high, signals: [{key: off-platform|fees|
+personal-email|too-good|urgency|id-bank, label, evidence}]}, gates: {status: ok|unclear|blocked,
+label, items: [{gate: language|work_authorization|deal_breaker, label, status, evidence,
+detail?}]}, removed: [{kind: hidden-html|invisible|tag-characters|instruction, reason, text}],
+age_days, age_from: posted|first_seen}`. `SCOUT/jobs/<id>.md` headers gain `Legit: checked`
+and `Removed: N …` (details in `jobs/<id>.removed.json`). **APP/job.raw.md** = the posting as
+fetched when `dossier legit APP` removed hidden or AI-aimed text; `APP/job.md` is then clean.
+
+**job.json** may carry `salary: {min, max, currency, period: year|month|day|hour|null, months?,
+raw}` (only when the posting states pay; `dossier salary parse`) and `apply_url`.
+
+**APP/submission/** (fill skill) — `plan.json` = the last `dossier fill plan` `{at, url, portal,
+portal_notes, counts, fields: [{id, label, type, required, key, action:
+fill|upload|select|check|ask|leave, value?, source, confidence, note?, hint?, commitment?}], ask,
+files: {cv, letter}, rules}`; `fields.json` = what was entered (`dossier fill record`):
+`{recorded_at, url, portal, fields: [{id, label, value, source?}], uploads: [{id, label, file,
+sha256}], screenshot, mismatches, left_for_user, submitted_by: "user"}`; earlier records move
+to `submission/history/<stamp>/`. Recording never changes the stage.
+
+**APP/salary.json** (offer skill) — `{version: 1, evidence: [{id, figure, parsed|null, source,
+source_kind: url|note, date, kind?: posting|benchmark|recruiter|other, note?, added}]}`; every
+figure needs a source and a date.
+
+**APP/offer.json** (offer skill; the user's figures only) — `{version: 1, base, currency, period:
+year|month, months, bonus?|bonus_pct?, pension_employer_pct?, vacation_days?, notice_months?,
+probation_months?, remote?, start?, deadline?, received?, equity?, note?, title?, location?,
+contract?, created, updated, revisions?}`. `deadline` shows on the follow-up agenda.
+
+**APP/practice/<YYYY-MM-DD>-<n>.json** (`dossier practice`) — `{version: 1, id, app, mode:
+drill|behavioural|mixed|ai-interviewer, lang, created_at, time_limit_sec, questions: [{id, kind,
+prompt, must_haves, bullet?, story?, lang, time_limit_sec, follow_ups}], answers: [{question_id,
+attempt, at, answer, score: {checks: {star, ownership, specificity, truth, coverage,
+consistency, length, filler}, improvements, follow_up}}]}`. Question ids: `b:<ref>#<bullet>`,
+`m:<must-have>`, `s:<story>`, `g:<key>`. No overall grade; never voice, face or emotion scoring.
+
+**APP/debriefs/round-<N>.json + .md** (`dossier debrief`) — `{version: 1, round, on, format,
+company, role, interviewers: [{name, role?}], questions, went_well, went_badly, promises:
+[{text, done, done_at?}], story_ideas, notes, created_at, updated_at}`; thank-you facts include
+the latest one.
+
+**match.json** may carry `translations: [{ref, bullet, target_term, stored_fact, ok}]`
+(career-change mode).
+
+**status.json** also: `data_request: {answered_at}` (`dossier data-request APP --answered`);
+`sent[].kind` includes `data-request` (answer due in 30 days on the agenda).
+**`<workspace>/applications/.pace.json`** — `{since, until, reason?}` while the search is paused
+(`dossier pause`): session reminders stay quiet.
+**`<workspace>/imports/`** — `Positions.csv` / `Profile.csv` from the LinkedIn export are read
+by `dossier verify-pack` when present; never scraped.
+
 **`<workspace>/notes/*.md`** — free-form brag notes the sync skill turns into proposals.
 
 **`<workspace>/github/`** (`dossier github sync`; references: github-scout, sync skill)

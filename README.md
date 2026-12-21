@@ -46,8 +46,9 @@ If you try `apply` or `scout` before setting up, dossier notices and runs setup 
 - The dossier CLI is local and deterministic; it has no server and no telemetry. Your
   profile is read by the AI assistant you run dossier in (Claude Code or Codex), like any
   other file you work on there. The only outside calls are the job pages and careers-site job
-  APIs you point it at, the GitHub API if you opt in to GitHub sync, and a check that the
-  links on your CV still resolve.
+  APIs you point it at (on a schedule, from your own machine, if you set up a watchlist), the
+  GitHub API if you opt in to GitHub sync, and a check that the links on your CV still resolve.
+  Salary figures come only from you or from sources the assistant cites.
 - Sensitive details (date of birth, nationality, permit, marital status, photo) are
   optional. Store only what you want; dossier asks per application whether to show them,
   following the country's conventions.
@@ -108,6 +109,35 @@ their site** and **I applied** (recorded on the tracker).
   sent. A one-line reminder appears when a session starts and something is due. Paste an
   employer email (or let Claude read your mail if you've connected it) and it proposes the
   tracker update for you to confirm.
+- **Your companies, watched.** Save the career sites you care about. dossier re-scans them
+  each morning on your own machine and says when a new matching role appears. Company sites
+  convert better than job boards.
+- **Fake, stale and blocked roles flagged, never hidden.** Every role shows likely blockers
+  (a language level, a work permit, your own deal-breakers) and ghost-job or scam warning
+  signs, as risks with the posting's own words as evidence. Hidden text and instructions
+  aimed at AI tools are stripped from postings before anything reads them.
+- **Forms filled, Submit left to you.** On Greenhouse, Lever and Ashby (Workday with care),
+  dossier fills the form from confirmed facts, uploads your PDFs, asks only what it can't
+  know, reads everything back and keeps a copy. You press Submit. It never uses LinkedIn
+  Easy Apply or Indeed.
+- **Pay rights and offers.** A pay-transparency card per country (EU Directive 2023/970,
+  Switzerland, the UK, US states, Canada) with a polite range request in EN/DE/FR/IT. A
+  salary evidence pack where every figure has a source and a date. Offer comparison that
+  counts a 13th month, bonus and pension, using exchange rates you give it, plus negotiation
+  drafts built only from facts. Not legal advice.
+- **Practice that knows your CV.** Mock interviews one question at a time, with a timed
+  "AI interviewer" mode. Every answer is checked for STAR structure, specificity, invented
+  numbers and must-have coverage. There's a debrief after each real round, and no face or
+  emotion scoring, ever.
+- **A pace you can sustain.** Weekly goals counted in effort you control, never in streaks or
+  "apply more", plus a pause switch. A calibration check shows whether dossier's own scores
+  actually predicted your interviews.
+- **After a rejection.** A GDPR / UK GDPR / Swiss FADP data-access request in the company's
+  language, asking also how any automated screening decided, with its 30-day deadline tracked.
+  It's a template, not legal advice.
+- **Career changers and returners.** Truthful translation of your experience into the new
+  field's terms, career-break framing you approve, an upskill plan from the gaps that keep
+  coming up, and a "can a recruiter verify this CV?" checklist.
 - **After the PDF.** Application tracker with your own interview rates, interview pack
   ("defend every bullet", STAR story bank), LinkedIn headline/About, JSON Resume
   import/export, and an MCP server.
@@ -212,12 +242,15 @@ through a fact review, and (for Codex) installs the agent roles into `~/.codex/a
 | `setup` | first run: toolchain, private workspace, profile from your CV / LinkedIn PDF / LaTeX / JSON Resume / an interview, fact review |
 | `apply` | job URL or text → resume (+ letter) |
 | `scout` | careers page → honest shortlist on a job board in your browser → one click per role runs `apply` |
-| `profile` | "add my new job at X", "I now know Kubernetes", "show my profile" |
+| `profile` | "add my new job at X", "I now know Kubernetes", "show my profile"; career change / career break framing; "can a recruiter verify my CV?" |
 | `revise` | "swap the RAG project for my chatbot", "make it 1 page", "French version" |
 | `cover-letter` | letter for an existing application or a new posting |
 | `sync` | "dossier sync", "what's new on my GitHub" — inbox of new/changed repos → profile entries |
-| `track` | "I applied", "interview at X on Tuesday", "status", "follow-ups", "draft the thank-you", "check my email for replies" — board, follow-up agenda, drafts, your own rates |
-| `interview` | interview pack for an application: defend every bullet, STAR stories, knockout answers |
+| `track` | "I applied", "interview at X on Tuesday", "status", "follow-ups", "draft the thank-you", "check my email for replies", "how am I doing this week?", "pause my search", "why was I rejected?" — board, follow-up agenda, drafts, pace, calibration, data requests |
+| `interview` | interview pack for an application: defend every bullet, STAR stories, knockout answers; mock interviews one question at a time (incl. a timed AI-interviewer mode); round debriefs |
+| `fill` | "fill in the application form" — fills from confirmed facts, uploads your PDFs, asks only what it can't know, stops before Submit |
+| `offer` | "I got an offer", "compare my offers", "help me negotiate", "what are my pay rights?" — pay-rights card, cited salary evidence, offer comparison, negotiation drafts, clause checklist |
+| `upskill` | "what should I learn?" — recurring must-have gaps across your scouted roles and applications → a learning plan |
 | `outreach` | "who do I know at X?", "where do I know people?" — warm paths ranked per role, referral / recruiter notes, LinkedIn headline and About |
 | `screening` | the questions the application form asks — portfolio, teaching, "why us?" drafted from your profile; rate and yes/no commitments left to you |
 
@@ -229,7 +262,7 @@ through a fact review, and (for Codex) installs the agent roles into `~/.codex/a
 | `dossier github probe` | one conditional request (free when nothing changed); the SessionStart hook runs it and starts a background sync on change |
 | `dossier github digest` / `inbox accept\|dismiss ID` | review what's new |
 | `dossier github purge-private` | delete cached evidence of private repos |
-| `dossier schedule install\|remove\|status` | optional daily sync (macOS LaunchAgent; prints a crontab line on Linux) |
+| `dossier schedule install\|remove [github\|watch] \| status` | optional daily GitHub sync or watchlist run (macOS LaunchAgent; prints a crontab line on Linux) |
 
 Private repos are never linked or named on a CV or letter (hard check). Uses your `gh`
 login (`repo`, `read:org`), else `GH_TOKEN`/`GITHUB_TOKEN`, else public repos only.
@@ -244,6 +277,8 @@ login (`repo`, `read:org`), else `GH_TOKEN`/`GITHUB_TOKEN`, else public repos on
 | `scout board` | the board server (127.0.0.1, per-session token, like the preview) |
 | `scout wait` | blocks until the board sends a request or a linked preview is submitted/approved |
 | `scout seed` / `scout mark` | start an application from a role; move its card along |
+| `watch add\|list\|remove\|run\|digest` | watchlist: re-scan saved company boards on a local schedule; digest of new matching roles |
+| `legit APP` / `legit check --file F` | strip hidden or AI-aimed text from a posting; ghost-job, scam and hard-gate (language, work permit, deal-breaker) signals |
 
 The ranking is deterministic (role family, profile skills named in the posting, seniority vs
 your experience years, years asked, location). It only chooses what gets screened. The
@@ -265,7 +300,7 @@ Cursor, Claude Desktop or any MCP client with the snippet in `mcp/dossier.json`.
 .mcp.json         Playwright MCP (job pages that need a real browser)
 hooks/            SessionStart GitHub probe (Claude Code)
 agents/           13 specialist agents (Claude Code agents; Codex roles generated from them)
-skills/           11 orchestrator skills (shared by both platforms)
+skills/           14 orchestrator skills (shared by both platforms)
 mcp/              MCP client config example for scripts/mcp.mjs
 references/       schemas, writing / ATS rules, letter styles, country rules, platform notes
 templates/        patched Awesome-CV class + fonts

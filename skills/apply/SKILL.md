@@ -35,7 +35,12 @@ Then `dossier rename "$APP" --company "<company>" --role "<role>"` and use the p
 as `APP` from now on.
 
 Show the user a 3-line digest: role @ company, location (+ region), posting language, cover
-letter status. Then `dossier spray-check --company "<company>" --exclude "$APP"`; if it
+letter status. job-analyst has run `dossier legit "$APP"` (see `APP/legit.json`). A medium or
+high `scam` level → say so first, quoting the signal, and suggest checking the role on the
+company's own site before going on. A `blocked` gate → one line with the quoted phrase ("asks
+for German C1 — your profile says B1"), then ask whether to continue (it may be wrong; offer to
+fix the profile). Text removed from the posting (`removed`) → mention it in one line. Ghost
+risk is information only: one line, never a reason to stop. Then `dossier spray-check --company "<company>" --exclude "$APP"`; if it
 returns a `warning` (many applications this week, or a repeat at this company within 90
 days), add it as one line — never block. Then `dossier connections "$APP"`: if `ranked` has
 people (exact company match), add one line naming the best one or two — "You know Mia Lead
@@ -45,7 +50,11 @@ it once the CV is ready." No question, no block; skip silently when there is no 
 ## 2. Match + GitHub scan — agents `profile-matcher` and `github-scout`, in parallel
 
 Spawn both in one go. **profile-matcher** maps requirements to profile evidence, tiers the
-projects (core / adjacent / unrelated) and drafts the ranked question list.
+projects (core / adjacent / unrelated) and drafts the ranked question list. First run
+`dossier segment detect`: if `segment` includes `career-change` or `returner`, add
+`segment: <value>` to the matcher's brief (career-change mode: domain experience mapped to the
+target's must-haves with explicit evidence, never a claimed title or years in the new field).
+A proposed career-change summary line is used only after the user approves it.
 **github-scout** checks the user's GitHub repos (READMEs, live URLs) for core/adjacent projects
 that are missing from or outdated in the profile, and drafts XYZ entries from README facts.
 Read `APP/match.json` and `APP/github.json`.
@@ -154,6 +163,14 @@ interview-prep section of `report.md` and the ATS text preview `cv/extracted.txt
 6. The application form asks questions after the upload (rate, availability, portfolio,
    "why us?") → the **screening** skill: truthful drafts, the user's commitments left to them,
    answers handed over as code blocks so they paste cleanly.
+7. The form is online → offer the **fill** skill once: it puts the PDFs and confirmed answers into
+   the form (Greenhouse, Lever, Ashby; Workday with care), asks only what it can't know, reads
+   everything back and stops before Submit — the user presses it. Never LinkedIn Easy Apply or
+   Indeed.
+8. The posting gives no salary → one line: "`dossier pay rights APP` shows what you may ask for
+   in <country>" (**offer** skill). Never rank or judge the job by whether it shows pay.
+9. `dossier verify-pack APP --text` — mention only its warnings (a dead link, a name spelled
+   two ways), in one line each.
 
 Never hand over a PDF whose checks fail. If something can't be fixed, say exactly what and
 why, and what the user can decide.
