@@ -1,0 +1,426 @@
+# Pay rights per country — what a job applicant can expect and ask for about pay.
+# Read by `dossier pay rights` (scripts/lib/salary.mjs) and the offer / screening skills.
+#
+# NOT LEGAL ADVICE. This is a summary of secondary sources (law-firm trackers, government
+# guidance, news) as of `verified_at`. Transposition of the EU Pay Transparency Directive is
+# moving and the trackers conflict on dates; items in `uncertain` are exactly that. Check the
+# official source before relying on anything here, and tell the user to do the same.
+#
+# status:
+#   in_force  — a national law gives applicants these rights now
+#   partial   — some rights or some employers/regions only
+#   pending   — EU member state that has not transposed the Directive yet (bill/draft stage)
+#   none      — no comparable law (non-EU)
+#   unknown   — dossier has no verified information
+#
+# Country codes match references/countries.yaml (UK, not GB).
+
+verified_at: "2026-12-21"
+disclaimer: >-
+  Not legal advice. A summary of secondary sources as of 2026-12-21; laws and dates change and
+  the trackers disagree. Check the official source (or ask a lawyer, union or works council)
+  before relying on it.
+
+status_labels:
+  in_force: rights in force
+  partial: partly in force
+  pending: not yet in national law (EU Directive transposition pending)
+  none: no comparable law
+  unknown: not verified
+
+eu_directive:
+  name: Directive (EU) 2023/970 (Pay Transparency Directive)
+  transposition_deadline: "2026-06-07"
+  article_5: >-
+    Art. 5(1): applicants are entitled to the initial pay or its range, based on objective,
+    gender-neutral criteria, in the vacancy notice or before the interview, without having to
+    ask. Art. 5(2): employers may not ask applicants about their pay history.
+  direct_effect_note: >-
+    Where a member state has not transposed it, the Directive generally does not bind private
+    employers directly (no horizontal direct effect) — treat its Art. 5 as best practice and
+    "soon law" there. This is a legal inference from the research notes, not verified with counsel.
+  transposition_overview: >-
+    Around the 7 June 2026 deadline only Italy, Lithuania, Malta and Slovakia were reported as
+    fully transposed (one source says none finished on time). In early December 2026 Forvis
+    Mazars still counted Italy as fully transposed and four member states (incl. Belgium) as
+    partial.
+  sources:
+    - https://resufit.com/blog/eu-pay-transparency-directive-job-applicants/
+    - https://assessio.com/resources/articles/eu-pay-transparency-directive-guide/
+    - https://www.pinsentmasons.com/out-law/guides/eu-pay-transparency-directive-eu-member-states
+    - https://global.lockton.com/us/en/news-insights/eu-pay-transparency-directive-implementation-status
+    - https://www.forvismazars.com/ro/en/insights/blog/business-insights/pay-transparency-in-europe
+
+_eu_pending_can_ask: &eu_pending_can_ask
+  - The pay range or starting pay for the role, politely, before or at the first interview.
+  - Which collective agreement or pay band the role falls under, if any.
+  - What the package includes (bonus, pension, 13th month, benefits) so offers compare.
+
+countries:
+  CH:
+    name: Switzerland
+    eu: false
+    status: none
+    as_of: "2026-07"
+    applies:
+      - No legal requirement to publish pay in job ads; some Swiss firms trial ranges voluntarily.
+      - The Gender Equality Act (GlG) requires equal-pay analyses for employers with 100+ staff, but says nothing about job ads.
+      - The EU Directive reaches Swiss firms only through their EU operations or EU-based staff.
+    can_ask:
+      - The range for the role — asking is normal and polite, even without a legal right.
+      - Whether the salary is paid in 12 or 13 instalments, and the employer's pension (BVG/LPP) contribution.
+      - Use salary benchmarks for evidence instead of a legal right (add each one with its source).
+    salary_history:
+      asking_banned: false
+      note: No ban found in the sources. You don't have to share it — answer with your expectation instead.
+    posting_missing_note: The posting shows no salary. That is normal in Switzerland (no legal requirement) — ask, and build the evidence pack from benchmarks.
+    sources:
+      - https://homburger.ch/en/insights/eu-pay-transparency-directive
+      - https://www.michaelpage.ch/recruitment-expertise/management-advice/EU-pay-transparency-directive
+      - https://www.forvismazars.com/ch/en/insights/swiss-tax-newsletter/swiss-tax-newsletter-july-2026/eu-pay-transparency-directive
+
+  DE:
+    name: Germany
+    eu: true
+    status: pending
+    as_of: "2026-09"
+    expected: Law expected to take effect in early 2027 (uncertain), with reporting and information rights from June 2028.
+    applies:
+      - Not transposed yet. The government announced a "low-bureaucracy" bill in July 2026.
+      - The existing Entgelttransparenzgesetz stays in force (it gives employees, not applicants, information rights).
+      - Only about 12% of German job ads showed a salary in May 2026 (Indeed Hiring Lab).
+    can_ask: *eu_pending_can_ask
+    salary_history:
+      asking_banned: false
+      note: The Directive's ban (Art. 5(2)) is not German law yet; it is best practice. You may decline and give your expectation instead.
+    uncertain:
+      - The German timeline differs between trackers (early 2027 is the most common estimate).
+    posting_missing_note: The posting shows no salary — common in Germany (about 1 in 8 ads show one). Ask for the range; the EU Directive makes this the expected practice soon.
+    sources:
+      - https://global.lockton.com/us/en/news-insights/eu-pay-transparency-directive-implementation-status
+      - https://www.hiringlab.org/uk/blog/2026/05/07/full-salary-transparency-in-europe-is-still-a-distant-prospect/
+
+  AT:
+    name: Austria
+    eu: true
+    status: partial
+    as_of: "2026-12"
+    applies:
+      - Since 1 March 2011 (§ 9(2) Gleichbehandlungsgesetz), job ads must state the minimum pay under the applicable collective agreement (or law), and whether the employer is willing to pay more.
+      - Where no collective minimum applies, the ad must give the salary that serves as the basis for negotiation. Executive positions are excluded.
+      - Transposition of the EU Directive (incl. the pay-history ban) was not confirmed in dossier's sources.
+    can_ask:
+      - The actual offered range above the collective-agreement minimum the ad shows.
+      - The collective agreement and pay grade (Verwendungsgruppe) the role is classified in.
+      - Whether the salary is paid 14 times a year (usual in Austria) and what the overpayment (Überzahlung) is.
+    salary_history:
+      asking_banned: unknown
+      note: Not confirmed in dossier's sources — you may decline and give your expectation instead.
+    uncertain:
+      - Austria's transposition status of the Directive was not found in the sources.
+    posting_missing_note: An Austrian job ad must state the collective-agreement minimum (§ 9(2) GlBG). If it is missing, ask for the range.
+    sources:
+      - https://www.oesterreich.gv.at/en/themen/gesetze_und_recht/frauenfoerderung-und-gleichbehandlung/gleichbehandlung/1/2/Seite.1860220
+      - https://news.wko.at/oe/einstellen/gestaltung-von-stellenausschreibungen.pdf
+
+  FR:
+    name: France
+    eu: true
+    status: pending
+    as_of: "2026-12"
+    expected: Bill expected to be adopted before the May 2027 election (uncertain).
+    applies:
+      - Not transposed yet. A draft bill circulated in March 2026, revised in June 2026; one source says it went to the Council of Ministers on 10 September 2026.
+      - About 43% of French job ads showed a salary in May 2026 (Indeed Hiring Lab).
+    can_ask: *eu_pending_can_ask
+    salary_history:
+      asking_banned: false
+      note: The Directive's ban is not French law yet; best practice. You may decline and give your expectation (prétentions salariales) instead.
+    uncertain:
+      - The French dates conflict across trackers.
+    sources:
+      - https://www.pinsentmasons.com/out-law/guides/eu-pay-transparency-directive-eu-member-states
+      - https://www.hlc.com/en/publications/eu-pay-transparency-directive-a-crossborder-snapshot-for-employers
+      - https://www.forvismazars.com/ro/en/insights/blog/business-insights/pay-transparency-in-europe
+
+  IT:
+    name: Italy
+    eu: true
+    status: in_force
+    as_of: "2026-12"
+    applies:
+      - Legislative Decree 96/2026 transposes the Directive; in force since 7 June 2026.
+      - The initial pay or its range and the applicable collective agreement (CCNL) must appear in the job advert itself.
+      - Employers may not ask about your pay history — reportedly also indirectly, through recruiters.
+    can_ask:
+      - The pay range (RAL) and the CCNL and level, if the advert does not show them — the decree requires them in the advert.
+      - The number of monthly payments (13 or 14 mensilità) and any variable pay.
+    salary_history:
+      asking_banned: true
+      note: You don't have to give your current or past RAL. Give your expectation instead.
+    uncertain:
+      - The decree text itself was not read directly; the rules above come from secondary summaries.
+    posting_missing_note: The advert shows no pay. Under Legislative Decree 96/2026 an Italian advert should state the range and the CCNL — you can ask for them.
+    sources:
+      - https://www.pinsentmasons.com/out-law/guides/eu-pay-transparency-directive-eu-member-states
+      - https://en.ilsole24ore.com/art/wage-transparency-italia-overtakes-france-and-germany-61-per-cent-of-job-adverts-state-the-salary-AJa57SPC
+      - https://www.forvismazars.com/ro/en/insights/blog/business-insights/pay-transparency-in-europe
+
+  UK:
+    name: United Kingdom
+    eu: false
+    status: unknown
+    as_of: "2026-12"
+    applies:
+      - Not an EU member, so the Directive does not apply. dossier's sources found no UK law requiring pay in job ads.
+      - About 56% of UK job ads showed a salary in May 2026 (Indeed Hiring Lab).
+    can_ask:
+      - The range for the role — common and expected in the UK.
+    salary_history:
+      asking_banned: unknown
+      note: No ban found in dossier's sources. You can decline and give your expectation instead.
+    uncertain:
+      - UK law on pay in ads and salary-history questions was not verified.
+    sources:
+      - https://www.hiringlab.org/uk/blog/2026/05/07/full-salary-transparency-in-europe-is-still-a-distant-prospect/
+
+  IE:
+    name: Ireland
+    eu: true
+    status: pending
+    as_of: "2026-12"
+    applies:
+      - Transposition draft still being prepared (early December 2026).
+      - About 39% of Irish job ads showed a salary in May 2026 (Indeed Hiring Lab).
+    can_ask: *eu_pending_can_ask
+    salary_history:
+      asking_banned: unknown
+      note: The Directive's ban is not confirmed as Irish law. You may decline and give your expectation instead.
+    uncertain:
+      - Vendor blogs say Ireland will require the range in the advert itself — not verified.
+    sources:
+      - https://www.forvismazars.com/ro/en/insights/blog/business-insights/pay-transparency-in-europe
+      - https://boilr.ai/blog/eu-pay-transparency-directive-2026
+      - https://www.hiringlab.org/uk/blog/2026/05/07/full-salary-transparency-in-europe-is-still-a-distant-prospect/
+
+  NL:
+    name: Netherlands
+    eu: true
+    status: pending
+    as_of: "2026-12"
+    expected: Implementation moved to 2027 (uncertain).
+    applies:
+      - Not transposed yet; draft at the consultation/approval stage (early December 2026).
+      - About 48% of Dutch job ads showed a salary in May 2026 (Indeed Hiring Lab).
+    can_ask: *eu_pending_can_ask
+    salary_history:
+      asking_banned: false
+      note: The Directive's ban is not Dutch law yet; best practice. You may decline and give your expectation instead.
+    uncertain:
+      - Vendor blogs say the Netherlands will require the range in the advert itself — not verified.
+    sources:
+      - https://www.hiringlab.org/uk/blog/2026/05/07/full-salary-transparency-in-europe-is-still-a-distant-prospect/
+      - https://www.forvismazars.com/ro/en/insights/blog/business-insights/pay-transparency-in-europe
+
+  BE:
+    name: Belgium
+    eu: true
+    status: partial
+    as_of: "2026-12"
+    applies:
+      - Partly transposed. Full federal transposition for the private sector was not complete in early December 2026.
+      - Parts of the public sector only — the French Community requires salary information when a vacancy is advertised; Flanders prohibits asking about salary history (public sector within Flemish competences).
+    can_ask: *eu_pending_can_ask
+    salary_history:
+      asking_banned: unknown
+      note: Banned in parts of the public sector (Flanders); not confirmed for private employers. You may decline and give your expectation instead.
+    uncertain:
+      - Which employers the regional rules cover was not checked in detail.
+    sources:
+      - https://www.forvismazars.com/ro/en/insights/blog/business-insights/pay-transparency-in-europe
+
+  LU:
+    name: Luxembourg
+    eu: true
+    status: unknown
+    as_of: "2026-12"
+    applies:
+      - The EU transposition deadline (7 June 2026) has passed; dossier's sources did not cover Luxembourg's status.
+    can_ask: *eu_pending_can_ask
+    salary_history:
+      asking_banned: unknown
+      note: Not verified. You may decline and give your expectation instead.
+    uncertain:
+      - Luxembourg's transposition status was not found in the sources.
+    sources:
+      - https://global.lockton.com/us/en/news-insights/eu-pay-transparency-directive-implementation-status
+
+  SE:
+    name: Sweden
+    eu: true
+    status: pending
+    as_of: "2026-12"
+    applies:
+      - Draft legislation (May 2024, amending the Discrimination Act); still at the consultation/approval stage in early December 2026.
+    can_ask: *eu_pending_can_ask
+    salary_history:
+      asking_banned: unknown
+      note: Not verified as Swedish law. You may decline and give your expectation instead.
+    uncertain:
+      - The Swedish entry-into-force date was not found.
+    sources:
+      - https://www.forvismazars.com/ro/en/insights/blog/business-insights/pay-transparency-in-europe
+      - https://www.deloitte.com/ch/en/services/tax/blogs/eu-pay-transparency-directive-transposition-update.html
+
+  DK:
+    name: Denmark
+    eu: true
+    status: pending
+    as_of: "2026-12"
+    applies:
+      - A draft bill revising the Equal Pay Act was published on 26 February 2026; still pending in early December 2026.
+    can_ask: *eu_pending_can_ask
+    salary_history:
+      asking_banned: unknown
+      note: Not verified as Danish law. You may decline and give your expectation instead.
+    sources:
+      - https://www.forvismazars.com/ro/en/insights/blog/business-insights/pay-transparency-in-europe
+
+  FI:
+    name: Finland
+    eu: true
+    status: pending
+    as_of: "2026-12"
+    expected: Parliament approved the transposition law on 11 November 2026; entry into force scheduled for 1 January 2027.
+    applies:
+      - Not in force yet (scheduled for 1 January 2027).
+    can_ask: *eu_pending_can_ask
+    salary_history:
+      asking_banned: unknown
+      note: Expected once the law is in force; until then, best practice. You may decline and give your expectation instead.
+    sources:
+      - https://www.forvismazars.com/ro/en/insights/blog/business-insights/pay-transparency-in-europe
+
+  NO:
+    name: Norway
+    eu: false
+    status: unknown
+    as_of: "2026-12"
+    applies:
+      - Not an EU member; whether and when the Directive applies through the EEA was not verified.
+    can_ask:
+      - The range for the role.
+    salary_history:
+      asking_banned: unknown
+      note: Not verified. You may decline and give your expectation instead.
+    uncertain:
+      - EEA relevance of Directive 2023/970 and Norway's plans were not checked.
+    sources: []
+
+  US:
+    name: United States
+    eu: false
+    status: partial
+    as_of: "2026-08"
+    applies:
+      - No federal rule; about 16 states plus DC had statewide pay-range laws by 1 August 2026 (one count says 14 — the cutoff date differs).
+      - California, Colorado and New York require a range in essentially every posting; other states require it after an interview, on request, or at hire.
+    can_ask:
+      - The range — in a covered state the employer may have to give it (in some states only on request).
+    salary_history:
+      asking_banned: unknown
+      note: Many states and cities ban salary-history questions (one aggregator counts 28 states in 2026 — not verified). Check the state below; you can always decline.
+    uncertain:
+      - The state list below is from secondary sources; Massachusetts and Vermont dates were not confirmed; Delaware's start year is reported as 2026 or 2027.
+    states:
+      - { code: CA, rule: Range in essentially every posting }
+      - { code: CO, rule: Range in essentially every posting }
+      - { code: NY, rule: Range in essentially every posting }
+      - { code: NJ, rule: "10+ employees: pay and benefits in postings", effective: "2025-06-01" }
+      - { code: WA, rule: "Ranges must be a good-faith estimate", effective: "2026-01-01" }
+      - { code: VA, rule: Range in public and internal postings, effective: "2026-07-01" }
+      - { code: ME, rule: "10+ employees: range in all postings", effective: "2026-07-29" }
+      - { code: CT, rule: Range and benefits in every posting, effective: "2026-10-01" }
+      - { code: DE, rule: Enacted; start year reported as 2026 or 2027, effective: uncertain }
+      - { code: HI, rule: Listed as having a pay-transparency law (details not checked) }
+      - { code: IL, rule: Listed as having a pay-transparency law (details not checked) }
+      - { code: MD, rule: Listed as having a pay-transparency law (details not checked) }
+      - { code: MA, rule: Listed as having a pay-transparency law, effective: not confirmed }
+      - { code: MN, rule: Listed as having a pay-transparency law (details not checked) }
+      - { code: VT, rule: Listed as having a pay-transparency law, effective: not confirmed }
+      - { code: DC, rule: Listed as having a pay-transparency law (details not checked) }
+    sources:
+      - https://natlawreview.com/article/show-and-tell-new-state-salary-disclosure-laws-go-effect
+      - https://www.cooley.com/news/insight/2026/2026-07-06-show-me-the-money-or-the-wage-range-new-state-pay-transparency-laws
+      - https://www.foley.com/insights/publications/2026/05/trends-of-pay-transparency-laws-and-salary-history-bans-continue-to-grow-new-laws-enacted-in-virginia-maine-and-delaware/
+      - https://www.paycor.com/resource-center/articles/pay-transparency-laws-by-state
+
+  CA:
+    name: Canada
+    eu: false
+    status: partial
+    as_of: "2026-03"
+    applies:
+      - Provincial rules. British Columbia (since 1 November 2023) requires the expected wage or range in public job postings, for all employers.
+      - Ontario (since 1 January 2026) requires expected pay in public postings for employers with 25+ employees.
+      - Prince Edward Island has had a posting requirement since June 2022; other provinces vary.
+    can_ask:
+      - The range — in BC and Ontario it should already be in the public posting.
+    salary_history:
+      asking_banned: unknown
+      note: BC's Pay Transparency Act is reported to restrict pay-history questions; not confirmed for other provinces. You can always decline.
+    uncertain:
+      - Ontario thresholds (range width, salary cap) were not checked against the official text; Nova Scotia and Newfoundland & Labrador coverage conflicts across sources.
+    sources:
+      - https://www2.gov.bc.ca/gov/content/governments/about-the-bc-government/gender-equity/wage-or-salary-information-on-job-postings
+      - https://www.hcamag.com/ca/specialization/employment-law/new-job-posting-requirements-for-ontario-employers-take-effect/560964
+      - https://employmenthero.com/en-ca/blog/pay-transparency-laws/
+
+# Polite range request — the user sends it themselves (never dossier).
+# {role} = the job title (the subject drops " — {role}" when unknown); {role_phrase} = "the AI Engineer role" / "die Stelle als …" / "le poste de …" / "la posizione di …" (or "this role" …).
+templates:
+  range_request:
+    en:
+      subject: "Question about the salary range — {role}"
+      text: |-
+        Dear [name],
+
+        Thank you for considering my application for {role_phrase}. Before we go further, could you share the salary range or starting pay for this position, and what the package includes (for example bonus, pension and paid leave)?
+
+        It helps me make sure we're aligned from the start. Thank you, and I look forward to hearing from you.
+
+        Kind regards,
+        [your name]
+    de:
+      subject: "Frage zum Gehaltsrahmen — {role}"
+      text: |-
+        Guten Tag [Name],
+
+        vielen Dank für die Berücksichtigung meiner Bewerbung für {role_phrase}. Bevor wir weitergehen: Könnten Sie mir den Gehaltsrahmen bzw. das Einstiegsgehalt für diese Position nennen und kurz sagen, was das Paket umfasst (z. B. Bonus, Pensionskasse/Altersvorsorge, Ferien bzw. Urlaub)?
+
+        So stellen wir von Anfang an sicher, dass unsere Vorstellungen zusammenpassen. Vielen Dank, ich freue mich auf Ihre Rückmeldung.
+
+        Freundliche Grüße
+        [Ihr Name]
+    fr:
+      subject: "Question sur la fourchette de salaire — {role}"
+      text: |-
+        Bonjour [Nom],
+
+        Merci de l'attention portée à ma candidature pour {role_phrase}. Avant d'aller plus loin, pourriez-vous m'indiquer la fourchette de salaire ou la rémunération de départ prévue pour ce poste, ainsi que ce que comprend le package (par exemple bonus, prévoyance et congés) ?
+
+        Cela nous permettra de vérifier dès le départ que nos attentes concordent. Je vous remercie et me réjouis de votre retour.
+
+        Meilleures salutations,
+        [Votre nom]
+    it:
+      subject: "Domanda sulla fascia retributiva — {role}"
+      text: |-
+        Gentile [Nome],
+
+        grazie per aver preso in considerazione la mia candidatura per {role_phrase}. Prima di proseguire, potrebbe indicarmi la fascia retributiva (RAL) o la retribuzione iniziale prevista per questa posizione, il CCNL di riferimento e cosa comprende il pacchetto (ad esempio bonus, previdenza e ferie)?
+
+        Mi aiuterà a verificare fin dall'inizio che le nostre aspettative siano allineate. La ringrazio e resto in attesa di un Suo riscontro.
+
+        Cordiali saluti,
+        [Il Suo nome]
