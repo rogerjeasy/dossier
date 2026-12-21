@@ -2,20 +2,39 @@
 // the outcome ledger and interview-pack helpers (design §8.1, §8.2).
 import fs from 'node:fs';
 import path from 'node:path';
-import { UserError, workspaceDir, readJsonIf, readYaml, loc, allVariants } from '../lib/util.mjs';
-import { loadProfile, profilePaths, indexProfile, entryCorpus, textOf } from '../lib/profile.mjs';
+import { UserError, workspaceDir, readJsonIf, readYaml, loc, allVariants, expandHome, today } from '../lib/util.mjs';
+import { loadProfile, profilePaths, indexProfile, entryCorpus, textOf, loadPreferences } from '../lib/profile.mjs';
 import { rulesFor } from '../lib/countries.mjs';
 import { parseFlags, out, appDir } from '../lib/cli.mjs';
 import {
   STAGES, ROUTES, readStatus, setStage, recordVariant, variantFromApp, board, boardText, insights, insightsText, sprayWarning,
+  agenda, agendaText, addContact, removeContact, recordSent, snooze, listApps, appInfo, daysBetween,
 } from '../lib/ledger.mjs';
-import { checkAgainstProfile } from '../lib/linkedin.mjs';
+import { checkAgainstProfile, LIMITS, normCompany } from '../lib/linkedin.mjs';
+import { SENT_KINDS, classifyEmail, matchEmail, nextStep, cadenceFrom } from '../lib/followup.mjs';
+import { loadConnections } from '../lib/warm.mjs';
 
 export const help = `  status [APP] [--text]          board of all applications by stage, with ages + follow-up hints
                                  (APP: that application's status.json)
-  outcome APP <stage> [--route R] [--note "…"] [--at YYYY-MM-DD]
+  outcome APP <stage> [--route R] [--note "…"] [--at YYYY-MM-DD] [--on YYYY-MM-DD]
                                  record a stage: ${STAGES.join('|')}
-                                 route: ${ROUTES.join('|')}
+                                 route: ${ROUTES.join('|')}; --on = date of the call/interview
+  followups [--text] [--horizon N]
+                                 what's due: follow-ups, thank-you notes, decisions, deadlines,
+                                 "probably closed" — today and the next N (7) days
+  followup-facts APP --kind follow-up|thank-you|withdrawal|referral-ask
+                                 everything a follow-through draft may use (dates, contacts,
+                                 what was sent before, proof points already on the CV)
+  contact APP add --name N [--role R] [--email E] [--url U] [--source user|connection|posting]
+  contact APP list | contact APP remove <id|name|email>
+                                 the people on an application (recruiter, referrer, interviewer)
+  sent APP --kind ${SENT_KINDS.join('|')} [--to NAME] [--file F] [--at D]
+                                 record what the user sent (a copy of F is kept); restarts the clock
+  snooze APP (--until D | --days N | --off)
+                                 quiet an application's reminders (deadlines still show)
+  inbox-match (--file F | --text T) [--from ADDR] [--subject S]
+                                 which application an employer email is about and what stage it
+                                 signals → a proposal for the user to confirm (never applied)
   insights [--text]              response / interview rates by route, coverage band, pages,
                                  letter, language (needs ≥ 5 applications with an outcome)
   spray-check --company C [--exclude APP]
@@ -152,7 +171,8 @@ export const commands = {
       const s = readStatus(dir);
       return out(flags.text ? `${path.basename(dir)}: ${s.stage}${s.route ? ` via ${s.route}` : ''}\n${s.history.map((h) => `  ${h.at}  ${h.stage}${h.note ? ` — ${h.note}` : ''}`).join('\n')}` : { app: dir, ...s });
     }
-    const b = board(workspaceDir());
+    const ws = workspaceDir();
+    const b = board(ws, { prefs: loadPreferences(ws), connections: loadConnections(ws)?.connections ?? null });
     out(flags.text ? boardText(b) : b);
   },
 
@@ -161,9 +181,9 @@ export const commands = {
     const [app, stage] = pos;
     if (!app || !stage) throw new UserError(`usage: dossier outcome APP <${STAGES.join('|')}> [--route R] [--note "…"]`);
     const dir = appDir(app);
-    const s = setStage(dir, stage, { route: flags.route, note: typeof flags.note === 'string' ? flags.note : undefined, at: flags.at });
+    const s = setStage(dir, stage, { route: flags.route, note: typeof flags.note === 'string' ? flags.note : undefined, at: flags.at, on: flags.on });
     const next = {
-      applied: 'follow up after ~7 days if nothing comes back',
+      applied: `follow up on ${nextStep({ stage: 'applied', applied_at: s.history.find((h) => h.stage === 'applied')?.at ?? today() }, s, today(), cadenceFrom(loadPreferences(workspaceDir())))?.due ?? 'in ~7 days'} if nothing comes back`,
       screen: 'offer the interview pack (interview skill)',
       interview: fs.existsSync(path.join(dir, 'interview.md')) ? `interview pack ready: ${path.join(dir, 'interview.md')}` : 'generate the interview pack now (interview skill)',
       offer: 'decide; compare against other open applications (dossier status)',
@@ -226,4 +246,118 @@ export const commands = {
     }
     throw new UserError('interview facts APP | interview check APP');
   },
+
+  followups(args) {
+    const { flags } = flagsAndPos(args);
+    const ws = workspaceDir();
+    const r = agenda(ws, { prefs: loadPreferences(ws), horizon: Number(flags.horizon) > 0 ? Number(flags.horizon) : 7 });
+    out(flags.text ? agendaText(r) : r);
+  },
+
+  'followup-facts'(args) {
+    const { flags, pos } = flagsAndPos(args);
+    const kind = String(flags.kind ?? 'follow-up');
+    if (!['follow-up', 'thank-you', 'withdrawal', 'referral-ask'].includes(kind)) throw new UserError('--kind follow-up|thank-you|withdrawal|referral-ask');
+    const dir = appDir(pos[0]);
+    out(followupFacts(dir, kind));
+  },
+
+  contact(args) {
+    const { flags, pos } = flagsAndPos(args);
+    const [app, sub = 'list', ref] = pos;
+    const dir = appDir(app);
+    const str = (k) => (typeof flags[k] === 'string' ? flags[k] : null);
+    if (sub === 'add') return out({ app: dir, contacts: addContact(dir, { name: str('name'), role: str('role'), email: str('email'), url: str('url'), source: str('source') ?? 'user', note: str('note') }).contacts });
+    if (sub === 'remove') return out({ app: dir, contacts: removeContact(dir, ref ?? str('name') ?? str('email')).contacts });
+    if (sub === 'list') return out({ app: dir, contacts: readStatus(dir).contacts ?? [] });
+    throw new UserError('contact APP add|list|remove');
+  },
+
+  sent(args) {
+    const { flags, pos } = flagsAndPos(args);
+    const dir = appDir(pos[0]);
+    const file = typeof flags.file === 'string' ? path.resolve(expandHome(flags.file)) : null;
+    const s = recordSent(dir, { kind: String(flags.kind ?? ''), at: flags.at, to: typeof flags.to === 'string' ? flags.to : null, file, note: typeof flags.note === 'string' ? flags.note : null });
+    const ws = workspaceDir();
+    const step = nextStep(appInfo(dir, today()), s, today(), cadenceFrom(loadPreferences(ws)));
+    out({ app: dir, recorded: s.sent.at(-1), next: step ? { kind: step.kind, due: step.due, label: step.label } : null });
+  },
+
+  snooze(args) {
+    const { flags, pos } = flagsAndPos(args);
+    const dir = appDir(pos[0]);
+    if (flags.off) return out({ app: dir, snooze_until: snooze(dir).snooze_until ?? null });
+    if (!flags.until && !flags.days) throw new UserError('snooze APP --until YYYY-MM-DD | --days N | --off');
+    out({ app: dir, snooze_until: snooze(dir, { until: typeof flags.until === 'string' ? flags.until : null, days: flags.days ?? null }).snooze_until });
+  },
+
+  'inbox-match'(args) {
+    const { flags } = parseFlags(args); // here --text carries the email body
+    let text = typeof flags.text === 'string' ? flags.text : '';
+    if (typeof flags.file === 'string') text = fs.readFileSync(path.resolve(expandHome(flags.file)), 'utf8');
+    const subject = typeof flags.subject === 'string' ? flags.subject : '';
+    const from = typeof flags.from === 'string' ? flags.from : '';
+    if (!text && !subject) throw new UserError('give the email: --file F or --text T (plus --from / --subject when you have them)');
+    const ws = workspaceDir();
+    const now = today();
+    const apps = listApps(ws).map((d) => appInfo(d, now)).filter((a) => a.stage !== 'drafted' || a.finalized);
+    const signal = classifyEmail(`${subject}\n${text}`);
+    const matches = matchEmail(apps, { from, subject, text }, { normCompany }).slice(0, 3);
+    const top = matches[0];
+    const clear = top && (matches.length === 1 || top.score > matches[1].score);
+    const ORDER = ['drafted', 'applied', 'screen', 'interview', 'offer'];
+    let proposal = null;
+    let note = null;
+    if (!top) note = 'No tracked application matches this email. If it is about one, say which.';
+    else if (!clear) note = `Could be ${matches.map((m) => `${m.company} (${m.role})`).join(' or ')} — ask the user which.`;
+    else if (signal.kind === 'ack') note = 'Acknowledgement only — no stage change. The follow-up clock keeps running from the application date.';
+    else if (!signal.stage) note = 'No clear outcome in this email — show it to the user rather than guessing.';
+    else if (signal.stage === top.stage) note = `Already at ${top.stage}.`;
+    else if (ORDER.includes(signal.stage) && ORDER.indexOf(signal.stage) < ORDER.indexOf(top.stage)) note = `It reads like ${signal.stage}, but the application is already at ${top.stage} — likely an older email.`;
+    else {
+      proposal = { app: top.app, company: top.company, role: top.role, from_stage: top.stage, stage: signal.stage,
+        command: `dossier outcome ${top.app} ${signal.stage}${signal.stage === 'interview' || signal.stage === 'screen' ? ' [--on YYYY-MM-DD]' : ''} --note "<one line from the email>"` };
+    }
+    out({ signal, matches, proposal, note, confirm: 'Show the proposal to the user; record it only after they say yes.' });
+  },
 };
+
+/** Facts for a follow-up / thank-you / withdrawal / referral-ask draft. */
+export function followupFacts(dir, kind) {
+  const job = readJsonIf(path.join(dir, 'job.json')) ?? {};
+  const selection = readJsonIf(path.join(dir, 'selection.json')) ?? {};
+  const s = readStatus(dir);
+  const now = today();
+  const applied = s.history.find((h) => h.stage === 'applied')?.at ?? null;
+  const entry = [...s.history].reverse().find((h) => h.stage === s.stage) ?? null;
+  const prev = (s.sent ?? []).map((x) => {
+    const f = x.file ? path.join(dir, x.file) : null;
+    return { ...x, text: f && fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null };
+  });
+  const proof = (selection.sections ?? []).filter((sec) => sec.key !== 'skills')
+    .flatMap((sec) => (sec.entries ?? []).map((e) => ({ ref: e.ref, bullets: (e.bullets ?? []).slice(0, 2).map((b) => b.text) })))
+    .filter((e) => e.bullets.length).slice(0, 3);
+  const limitKey = { 'follow-up': 'followup', 'thank-you': 'thanks', withdrawal: 'withdrawal', 'referral-ask': 'note' }[kind];
+  const count = (k) => (s.sent ?? []).filter((x) => x.kind === k && (!applied || x.at >= applied)).length;
+  return {
+    app: dir, kind, company: job.company ?? null, role: job.role ?? null, posting_url: job.source?.url ?? job.url ?? null,
+    lang: selection.lang ?? job.lang ?? 'en', country: selection.country ?? job.location?.country ?? null,
+    stage: s.stage, stage_since: entry?.at ?? null, call_on: entry?.on ?? null, applied_at: applied,
+    days_since_applied: applied ? daysBetween(applied, now) : null, route: s.route ?? null,
+    history: s.history, contacts: s.contacts ?? [], sent_before: prev,
+    follow_ups_sent: count('follow-up'), max_follow_ups: cadenceFrom(loadPreferences(workspaceDir())).max,
+    must_haves: (job.must_haves ?? []).slice(0, 3).map((m) => m.text),
+    proof_points: proof,
+    limit: { kind: limitKey, ...LIMITS[limitKey] },
+    rules: [
+      'Facts only from proof_points (already on the CV), the posting, history notes and contacts. Never invent a conversation, a name or a date.',
+      'Write in `lang` (the application\'s language) unless the user asks otherwise; address the contact if there is one, else the usual greeting for the country.',
+      'follow-up: role + the date applied, one line of fit, one easy ask ("is there anything else you need from me?"). The last allowed follow-up says so kindly. No guilt, no "just checking in".',
+      'thank-you: thank them for the call on call_on, one specific point from the history note if the user gave one, one line of fit. Nothing the user did not say happened.',
+      'withdrawal: thank them, withdraw clearly, a reason only if the user gave one, leave the door open.',
+      'referral-ask: use the outreach skill rules (≤ 120 words, an easy out).',
+      `Check before showing: dossier outreach-check --kind ${limitKey} --file <draft> --app <APP>.`,
+    ],
+  };
+}
+

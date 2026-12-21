@@ -6,6 +6,8 @@ import path from 'node:path';
 import { UserError, readJsonIf, writeJson, today } from './util.mjs';
 import { normCompany, sameCompany } from './linkedin.mjs';
 import { bandOf } from './scoring.mjs';
+import { nextStep, cadenceFrom, SENT_KINDS, addDays } from './followup.mjs';
+import { warmPaths } from './warm.mjs';
 
 export const STAGES = ['drafted', 'applied', 'screen', 'interview', 'offer', 'rejected', 'ghosted', 'withdrawn'];
 export const ROUTES = ['career-site', 'job-board', 'referral', 'recruiter', 'other'];
@@ -41,23 +43,28 @@ export function readStatus(appDir) {
   return { stage: 'drafted', history: [{ stage: 'drafted', at }], route: null, variant: null, derived: true };
 }
 
-function writeStatus(appDir, s) {
+export function writeStatus(appDir, s) {
   const { derived, ...rest } = s;
   writeJson(statusPath(appDir), rest);
   return rest;
 }
 
 /** Move an application to a stage. Same stage + same day only updates the note (idempotent). */
-export function setStage(appDir, stage, { route, note, at } = {}) {
+export function setStage(appDir, stage, { route, note, at, on } = {}) {
   if (!STAGES.includes(stage)) throw new UserError(`stage must be one of ${STAGES.join('|')} (got "${stage}")`);
   if (route != null && route !== true && !ROUTES.includes(route)) throw new UserError(`route must be one of ${ROUTES.join('|')} (got "${route}")`);
   const s = readStatus(appDir);
   const day = isoDate(at);
+  // `on`: the date of the call / interview itself (the stage date is when it was arranged).
+  const when = on == null || on === true ? null : isoDate(on);
   const last = s.history.at(-1);
-  if (last && last.stage === stage && last.at === day) {
+  // Same round: same day, or a date for a call that hasn't happened yet (set or moved).
+  const sameRound = last && last.stage === stage && (last.at === day || (when && (!last.on || last.on === when || last.on > day)));
+  if (sameRound) {
     if (note) last.note = note;
+    if (when) last.on = when;
   } else {
-    s.history.push({ stage, at: day, ...(note ? { note } : {}) });
+    s.history.push({ stage, at: day, ...(when ? { on: when } : {}), ...(note ? { note } : {}) });
   }
   // A draft cannot postdate a later stage (e.g. "applied" back-dated before the folder date).
   const firstLater = s.history.filter((h) => h.stage !== 'drafted').map((h) => h.at).sort()[0];
@@ -65,6 +72,7 @@ export function setStage(appDir, stage, { route, note, at } = {}) {
   // History is kept in date order so ages and "first applied" stay right after back-dated entries.
   const rank = (h) => (h.stage === 'drafted' ? 0 : 1);
   s.history.sort((a, b) => a.at.localeCompare(b.at) || rank(a) - rank(b));
+  if (s.history.at(-1).stage !== s.stage) delete s.snooze_until; // news ends a snooze
   s.stage = s.history.at(-1).stage;
   if (route && route !== true) s.route = route;
   return writeStatus(appDir, s);
@@ -101,7 +109,7 @@ export function variantFromApp(appDir) {
   };
 }
 
-function listApps(workspace) {
+export function listApps(workspace) {
   const base = path.join(workspace, 'applications');
   if (!fs.existsSync(base)) return [];
   return fs.readdirSync(base, { withFileTypes: true })
@@ -109,7 +117,7 @@ function listApps(workspace) {
     .map((d) => path.join(base, d.name)).sort();
 }
 
-function appInfo(dir, now) {
+export function appInfo(dir, now) {
   const s = readStatus(dir);
   const job = readJsonIf(path.join(dir, 'job.json')) ?? {};
   const name = path.basename(dir);
@@ -127,11 +135,34 @@ function appInfo(dir, now) {
     history: s.history, deadline: job.deadline ?? null,
     finalized: fs.readdirSync(dir).some((f) => /_CV_.*\.pdf$/i.test(f)),
     interview_pack: fs.existsSync(path.join(dir, 'interview.md')),
+    ready_at: s.variant?.at ?? null,
+    contacts: s.contacts ?? [], sent: s.sent ?? [], snooze_until: s.snooze_until ?? null,
+    lang: s.variant?.lang ?? readJsonIf(path.join(dir, 'selection.json'))?.lang ?? null,
+    status: s,
   };
 }
 
 function hintFor(a, now) {
   const d = a.age_days ?? 0;
+  const step = a.next;
+  const due = step && step.due <= now;
+  const sentOf = (k) => a.sent.filter((x) => x.kind === k);
+  const entry = [...a.history].reverse().find((h) => h.stage === a.stage);
+  if (a.snooze_until && a.snooze_until > now && !['offer', 'rejected', 'ghosted', 'withdrawn'].includes(a.stage) && step?.kind !== 'deadline') {
+    return `snoozed until ${a.snooze_until}`;
+  }
+  if (a.stage === 'applied' && a.applied_at && sentOf('follow-up').some((x) => x.at >= a.applied_at)) {
+    const last = sentOf('follow-up').at(-1).at;
+    return due ? step.label : `followed up ${daysBetween(last, now)} d ago`;
+  }
+  if ((a.stage === 'screen' || a.stage === 'interview') && entry?.on) {
+    if (step && (step.kind === 'prep' || due)) return step.label;
+    const ty = sentOf('thank-you').filter((x) => x.at >= entry.on).at(-1);
+    return ty ? `thank-you sent ${daysBetween(ty.at, now)} d ago` : `${a.stage === 'screen' ? 'screening call' : 'interview'} on ${entry.on}`;
+  }
+  if (a.stage === 'drafted' && sentOf('referral-ask').length && step?.kind === 'referral-nudge') {
+    return due ? step.label : `referral ask sent ${daysBetween(sentOf('referral-ask').at(-1).at, now)} d ago — waiting on it`;
+  }
   switch (a.stage) {
     case 'drafted': {
       if (a.deadline && /^\d{4}-\d{2}-\d{2}$/.test(a.deadline)) {
@@ -155,14 +186,24 @@ function hintFor(a, now) {
 }
 
 /** Board: applications grouped by stage (active first), with ages and a follow-up hint each. */
-export function board(workspace, { now = today() } = {}) {
+export function board(workspace, { now = today(), prefs = {}, connections = null } = {}) {
+  const cfg = cadenceFrom(prefs);
   const apps = listApps(workspace).map((d) => appInfo(d, now));
-  for (const a of apps) a.hint = hintFor(a, now);
+  for (const a of apps) {
+    a.next = nextStep(a, a.status, now, cfg);
+    if (connections && (a.stage === 'drafted' || a.stage === 'applied') && a.route !== 'referral') {
+      const w = warmPaths(connections, a.company, { role: a.role, limit: 3 });
+      if (w.count) a.warm = { count: w.count, relevant: w.relevant, top: w.people.filter((p) => p.match === 'exact').slice(0, 2).map((p) => `${p.name}${p.position ? ` (${p.position})` : ''}`) };
+    }
+    a.hint = hintFor(a, now);
+    if (a.warm && !a.sent.some((x) => x.kind === 'referral-ask')) a.hint += ` · you know ${a.warm.count} there`;
+  }
   const groups = BOARD_ORDER
     .map((stage) => ({ stage, apps: apps.filter((a) => a.stage === stage).sort((x, y) => (y.age_days ?? 0) - (x.age_days ?? 0)) }))
     .filter((g) => g.apps.length)
-    .map((g) => ({ stage: g.stage, count: g.apps.length, apps: g.apps.map(({ dir, history, variant, ...rest }) => ({ ...rest, dir })) }));
-  const follow_up = apps.filter((a) => /follow up|ghosted\?|applied\?|decide|deadline/.test(a.hint)).map((a) => a.app);
+    .map((g) => ({ stage: g.stage, count: g.apps.length, apps: g.apps.map(({ dir, history, variant, status, contacts, sent, ...rest }) => ({ ...rest, contacts: contacts.length, sent: sent.length, dir })) }));
+  const follow_up = apps.filter((a) => /follow up|ghosted\?|applied\?|decide|deadline|thank-you note|nudge/.test(a.hint)
+    || (a.next && a.next.kind !== 'prep' && a.next.due <= now && !(a.snooze_until > now))).map((a) => a.app);
   return { workspace, today: now, total: apps.length, active: apps.filter((a) => !CLOSED.has(a.stage)).length, follow_up, groups };
 }
 
@@ -262,4 +303,108 @@ export function sprayWarning(workspace, company, { now = today(), exclude = null
     }
   }
   return msgs.length ? msgs.join(' ') : null;
+}
+
+// ------------------------------------------------------------------ follow-through
+
+const KIND_LABEL = { deadline: 'Deadline', apply: 'Apply', 'referral-nudge': 'Referral', 'follow-up': 'Follow up', 'thank-you': 'Thank-you', prep: 'Prepare', decide: 'Decide', close: 'Close out' };
+const KIND_ORDER = ['deadline', 'thank-you', 'decide', 'prep', 'follow-up', 'referral-nudge', 'close', 'apply'];
+
+/**
+ * What needs doing across all applications: `due` (today or overdue) and `upcoming` (next
+ * `horizon` days), each {app, company, role, stage, kind, due, overdue_days, label, draft,
+ * contacts, lang}. Snoozed applications only surface deadlines.
+ */
+export function agenda(workspace, { now = today(), prefs = {}, horizon = 7 } = {}) {
+  const cfg = cadenceFrom(prefs);
+  const items = [];
+  for (const d of listApps(workspace)) {
+    const a = appInfo(d, now);
+    const step = nextStep(a, a.status, now, cfg);
+    if (!step) continue;
+    items.push({
+      app: a.app, dir: a.dir, company: a.company, role: a.role, stage: a.stage, kind: step.kind, kind_label: KIND_LABEL[step.kind],
+      due: step.due, overdue_days: Math.max(0, daysBetween(step.due, now)), label: step.label, draft: step.draft ?? null,
+      contacts: a.contacts.map((c) => c.name ?? c.email).filter(Boolean), lang: a.lang,
+    });
+  }
+  const rank = (x) => KIND_ORDER.indexOf(x.kind);
+  const due = items.filter((x) => x.due <= now).sort((x, y) => rank(x) - rank(y) || x.due.localeCompare(y.due));
+  const upcoming = items.filter((x) => x.due > now && x.due <= addDays(now, horizon)).sort((x, y) => x.due.localeCompare(y.due));
+  return { workspace, today: now, horizon, cadence: cfg, due, upcoming };
+}
+
+export function agendaText(r) {
+  const line = (x) => `    ${String(x.company).slice(0, 24).padEnd(24)}  ${String(x.role).slice(0, 30).padEnd(30)}  ${x.kind_label.padEnd(10)}  ${x.label}`;
+  if (!r.due.length && !r.upcoming.length) return `dossier follow-ups — nothing due (${r.today}). Silence is normal for 1–2 weeks after applying.`;
+  const out = [`dossier follow-ups — ${r.due.length} due today (${r.today})`];
+  if (r.due.length) out.push('', ...r.due.map(line));
+  if (r.upcoming.length) out.push('', `Coming up in the next ${r.horizon} days:`, ...r.upcoming.map((x) => `${line(x)}  (${x.due})`));
+  out.push('', 'Draft one: "draft the follow-up for <company>". After sending: dossier sent <APP> --kind follow-up [--to NAME] [--file F].');
+  return out.join('\n');
+}
+
+const slug = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+
+/** Add (or update, matched by name/email) a contact person on an application. */
+export function addContact(appDir, { name = null, role = null, email = null, url = null, source = 'user', note = null } = {}) {
+  if (!name && !email) throw new UserError('a contact needs --name or --email');
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new UserError(`not an email address: ${email}`);
+  if (!['user', 'connection', 'posting'].includes(source)) throw new UserError('source must be user|connection|posting');
+  const s = readStatus(appDir);
+  s.contacts = s.contacts ?? [];
+  const key = (c) => (c.email ? c.email.toLowerCase() : `n:${String(c.name).toLowerCase()}`);
+  const existing = s.contacts.find((c) => (email && c.email?.toLowerCase() === email.toLowerCase()) || (name && c.name?.toLowerCase() === name.toLowerCase()));
+  const fields = Object.fromEntries(Object.entries({ name, role, email, url, source, note }).filter(([, v]) => v != null && v !== true));
+  if (existing) Object.assign(existing, fields);
+  else {
+    let id = slug(name ?? email.split('@')[0]) || 'contact';
+    while (s.contacts.some((c) => c.id === id)) id += '-2';
+    s.contacts.push({ id, ...fields, added: today() });
+  }
+  s.contacts.sort((x, y) => key(x).localeCompare(key(y)));
+  return writeStatus(appDir, s);
+}
+
+export function removeContact(appDir, ref) {
+  const s = readStatus(appDir);
+  const before = (s.contacts ?? []).length;
+  const r = String(ref ?? '').toLowerCase();
+  s.contacts = (s.contacts ?? []).filter((c) => c.id !== r && c.name?.toLowerCase() !== r && c.email?.toLowerCase() !== r);
+  if (s.contacts.length === before) throw new UserError(`no contact "${ref}" on this application`);
+  return writeStatus(appDir, s);
+}
+
+/**
+ * Record that the user sent something (they send it, never dossier). With `file`, an exact
+ * copy is kept at APP/outreach/sent/<date>_<kind>.txt so later drafts can refer to it.
+ */
+export function recordSent(appDir, { kind, at, to = null, file = null, note = null } = {}) {
+  if (!SENT_KINDS.includes(kind)) throw new UserError(`kind must be one of ${SENT_KINDS.join('|')}`);
+  const day = isoDate(at);
+  const s = readStatus(appDir);
+  let snapshot = null;
+  if (file && file !== true) {
+    if (!fs.existsSync(file)) throw new UserError(`file not found: ${file}`);
+    const dir = path.join(appDir, 'outreach', 'sent');
+    fs.mkdirSync(dir, { recursive: true });
+    let name = `${day}_${kind}.txt`;
+    for (let i = 2; fs.existsSync(path.join(dir, name)); i++) name = `${day}_${kind}-${i}.txt`;
+    snapshot = path.join(dir, name);
+    fs.copyFileSync(file, snapshot);
+  }
+  s.sent = s.sent ?? [];
+  s.sent.push({ kind, at: day, ...(to && to !== true ? { to } : {}), ...(snapshot ? { file: path.relative(appDir, snapshot) } : {}), ...(note ? { note } : {}) });
+  s.sent.sort((x, y) => x.at.localeCompare(y.at));
+  // A reply or any new stage ends a snooze; sending something does too.
+  delete s.snooze_until;
+  return writeStatus(appDir, s);
+}
+
+/** Quiet an application's reminders until a date (deadlines still show). `until: null` clears it. */
+export function snooze(appDir, { until = null, days = null, now = today() } = {}) {
+  const s = readStatus(appDir);
+  if (until == null && days == null) delete s.snooze_until;
+  else s.snooze_until = until != null ? isoDate(until) : addDays(now, Number(days));
+  return writeStatus(appDir, s);
 }

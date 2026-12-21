@@ -15,6 +15,9 @@ export const LIMITS = {
   note: { words: 120 },                // referral ask / recruiter note (design §8.3)
   invite: { chars: 200, note: 'LinkedIn invitation notes: ~200 characters on free accounts, 300 on Premium — check the counter in the UI' },
   answer: { chars: 3000, note: 'application-form answer (screening skill); a form field with its own limit wins — pass --max-chars' },
+  followup: { words: 110, note: 'follow-up email: the role, the date you applied, one line of value, one easy ask' },
+  thanks: { words: 150, note: 'thank-you note after a call / interview: one specific thing from the conversation, one line of fit' },
+  withdrawal: { words: 100, note: 'withdrawal: thank them, close the door kindly; a reason only if the user gave one' },
 };
 
 /** RFC 4180 CSV: quoted fields, "" escapes, commas and newlines inside quotes, CRLF. */
