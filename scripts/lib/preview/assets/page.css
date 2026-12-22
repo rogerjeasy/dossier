@@ -14,6 +14,10 @@
   padding-left: 14px; border-left: 1px solid var(--border-strong); }
 .chips { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
 .actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.lang-switch { flex: 0 0 auto; height: 28px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.lang-switch:hover { color: var(--text); }
+.lang-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* ---------------------------------------------------------------- banner */
 .banner-slot:empty { display: none; }
@@ -22,6 +26,10 @@
   font-size: 13.5px; box-shadow: var(--shadow-xs); animation: fadeUp .25s var(--ease); }
 .banner.info { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text-2); }
 .banner.ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--text-2); }
+.banner.final { flex-wrap: wrap; }
+.banner.final .files { display: flex; gap: 8px; flex-wrap: wrap; }
+.banner.final a.btn { text-decoration: none; }
+.banner.final small { color: var(--text-3, var(--text-2)); }
 .banner.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text-2); }
 
 /* ---------------------------------------------------------------- layout */

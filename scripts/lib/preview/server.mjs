@@ -13,6 +13,7 @@ import {
 } from './store.mjs';
 import { buildState, buildStamp } from './state.mjs';
 import { pageHtml } from './page.mjs';
+import { approveAndFinalize } from '../finalize.mjs';
 
 export const MAX_BODY = 64 * 1024;
 const IDLE_MS = Number(process.env.DOSSIER_PREVIEW_IDLE_MS ?? 2 * 60 * 60 * 1000);
@@ -68,6 +69,7 @@ export function createPreviewServer(app, { token = crypto.randomBytes(18).toStri
   const clients = new Set();
   let cache = null; // {stamp, round, state}
   let port = null;
+  let approving = false;
 
   const touch = () => { lastActivity = Date.now(); };
   const imageFor = (doc, n, file, key) => `/img/${doc}-${n}.png?t=${encodeURIComponent(token)}&v=${key}`;
@@ -106,6 +108,20 @@ export function createPreviewServer(app, { token = crypto.randomBytes(18).toStri
     if (m === 'GET' && p === '/api/ping') return send(res, 200, { ok: true, app, pid: process.pid, round: readFeedback(app).round });
     if (m === 'GET' && p === '/api/state') return send(res, 200, await state());
     if (m === 'GET' && p === '/api/feedback') return send(res, 200, readFeedback(app));
+    if (m === 'GET' && p.startsWith('/files/')) {
+      // Only the final files of this approval, by exact name: PDFs open in the browser, the
+      // shareable page downloads (it is opened from disk, not from this server).
+      const name = decodeURIComponent(p.slice('/files/'.length));
+      const fin = readFeedback(app).finalized;
+      if (!fin?.files?.includes(name) || name !== path.basename(name)) return send(res, 404, 'not found');
+      const file = path.join(app, name);
+      if (!fs.existsSync(file)) return send(res, 404, 'not found');
+      const pdf = name.endsWith('.pdf');
+      return send(res, 200, fs.readFileSync(file), {
+        'Content-Type': pdf ? 'application/pdf' : 'application/octet-stream',
+        'Content-Disposition': `${pdf && !url.searchParams.has('download') ? 'inline' : 'attachment'}; filename="${name.replace(/[^\w.-]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      });
+    }
     if (m === 'GET' && p.startsWith('/img/')) {
       const mm = p.match(/^\/img\/(cv|letter)-(\d{1,2})\.png$/);
       if (!mm) return send(res, 404, 'not found');
@@ -136,7 +152,12 @@ export function createPreviewServer(app, { token = crypto.randomBytes(18).toStri
       if (im && m === 'DELETE') return send(res, 200, deleteItem(app, im[1], { source: 'page' }));
       if (m === 'POST' && p === '/api/decision') return send(res, 200, setDecision(app, body.key, body.decision ?? null));
       if (m === 'POST' && p === '/api/submit') return send(res, 200, submit(app));
-      if (m === 'POST' && p === '/api/approve') return send(res, 200, approve(app, { by: 'page' }));
+      if (m === 'POST' && p === '/api/approve') {
+        // One click: approve and make the final files here, so nothing waits on the terminal.
+        if (approving) return send(res, 409, { error: 'already finalising' });
+        approving = true;
+        try { readFeedback(app); return send(res, 200, await approveAndFinalize(app, { by: 'page' })); } finally { approving = false; }
+      }
     }
     return send(res, 404, 'not found');
   }

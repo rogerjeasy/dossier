@@ -436,3 +436,47 @@ test('CLI: preview refuses a build whose checks fail', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /not passed/);
 });
+
+test('server: one Approve on the page makes the final files and serves only those', async () => {
+  const app = tmpApp();
+  fs.writeFileSync(path.join(app, 'job.json'), JSON.stringify({ company: 'Acme AG', role: 'ML Engineer' }));
+  fs.mkdirSync(path.join(app, 'cv'));
+  fs.writeFileSync(path.join(app, 'cv', 'resume.pdf'), '%PDF-1.4 test');
+  fs.writeFileSync(path.join(app, 'secret.txt'), 'not for the page');
+  const prev = process.env.DOSSIER_WORKSPACE;
+  process.env.DOSSIER_WORKSPACE = path.join(here, 'fixtures', 'workspace');
+  const s = createPreviewServer(app, { token: 'tok', writeSessionFile: false });
+  const port = await s.start(0);
+  const json = { 'Content-Type': 'application/json', 'X-Dossier-Token': 'tok' };
+  try {
+    const r = await request(port, { method: 'POST', path: '/api/approve?t=tok', headers: json, body: '{}' });
+    assert.equal(r.status, 200);
+    const f = JSON.parse(r.body);
+    assert.equal(f.state, 'approved');
+    assert.ok(f.finalized.files.includes('Example_Alex_CV_AcmeAG.pdf'), JSON.stringify(f.finalized));
+    assert.ok(fs.existsSync(path.join(app, 'Example_Alex_CV_AcmeAG.pdf')));
+    const pdf = await request(port, { path: '/files/Example_Alex_CV_AcmeAG.pdf?t=tok' });
+    assert.equal(pdf.status, 200);
+    assert.equal(pdf.headers['content-type'], 'application/pdf');
+    assert.match(pdf.headers['content-disposition'], /^inline/);
+    assert.match((await request(port, { path: '/files/Example_Alex_CV_AcmeAG.pdf?t=tok&download=1' })).headers['content-disposition'], /^attachment/);
+    for (const bad of ['secret.txt', '..%2Fsecret.txt', 'check.json', '%2Fetc%2Fpasswd']) {
+      assert.equal((await request(port, { path: `/files/${bad}?t=tok` })).status, 404, bad);
+    }
+    assert.equal((await request(port, { path: '/files/Example_Alex_CV_AcmeAG.pdf' })).status, 403, 'needs the token');
+    // A new round (a new build) withdraws the files from the page.
+    store.nextRound(app);
+    assert.equal(store.readFeedback(app).finalized, undefined);
+    assert.equal((await request(port, { path: '/files/Example_Alex_CV_AcmeAG.pdf?t=tok' })).status, 404);
+  } finally {
+    await s.stop();
+    if (prev === undefined) delete process.env.DOSSIER_WORKSPACE; else process.env.DOSSIER_WORKSPACE = prev;
+  }
+});
+
+test('page: Approve is one click unless requests are unsent; the banner offers the final files', () => {
+  const js = fs.readFileSync(path.join(here, '..', 'scripts', 'lib', 'preview', 'assets', 'page.js'), 'utf8');
+  assert.match(js, /const armed = n > 0 && isOpen\(\)/);
+  assert.match(js, /function finalBanner/);
+  assert.doesNotMatch(js, /Claude is finalising your documents/);
+});
