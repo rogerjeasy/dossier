@@ -314,7 +314,7 @@ test('board state carries legit signals and freshness per role; blocked roles st
   assert.equal(s.totals.blocked, 1);
   // The board page renders legit pills with the DOM helper only (no innerHTML).
   const js = fs.readFileSync(path.join(root, 'scripts', 'lib', 'scout', 'assets', 'board.js'), 'utf8');
-  assert.match(js, /Blocked: \$\{L\.gates\.label\}/);
+  assert.match(js, /t\('pill\.blocked', \{ label: gateLabelT\(L\.gates\.label/);
   assert.match(js, /hideBlocked/);
   assert.doesNotMatch(js, /\.(?:innerHTML|outerHTML)\s*=|insertAdjacentHTML/);
 });

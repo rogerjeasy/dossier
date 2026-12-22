@@ -18,6 +18,8 @@
 .listen .dot { width: 8px; height: 8px; }
 .listen.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 30%, transparent); background: var(--ok-soft); box-shadow: none; }
 .listen.on .dot { background: var(--ok); animation: pulse 2.2s infinite; }
+.appbar .select.lang select { height: 30px; padding: 0 26px 0 10px; border-radius: 999px; border-color: var(--border); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.appbar .select.lang > svg { top: 8px; right: 9px; width: 13px; height: 13px; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 
 /* ---------------------------------------------------------------- shell */
