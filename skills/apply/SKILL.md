@@ -133,9 +133,9 @@ the report.
 
 ## 7. Preview — follow `../../references/preview-loop.md`
 
-Only a build whose checks pass is ever shown. The loop ends with `report`, `finalize`,
-`preview stop` and `preview export` (when the user declined the preview, just `report` +
-`finalize`).
+Only a build whose checks pass is ever shown. Approving (on the page or in the terminal)
+makes the final files itself; run `report` + `finalize` + `preview export` only when the
+wait result has no `finalized.files` (or when the user declined the preview).
 
 ## 8. Hand over
 

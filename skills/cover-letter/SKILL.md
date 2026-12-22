@@ -18,7 +18,7 @@ Read `../../references/platform.md` first. `dossier` = `node "$DOSSIER_ROOT/scri
    once with the errors (or fix length yourself by trimming sentences — never add facts).
 4. Optional fresh-context check: spawn **reviewer** limited to the letter.
 5. Preview: as in `../../references/preview-loop.md` (the Letter tab shows it; clicks map to
-   paragraphs `p1…pN`) unless `preview: never`. Then `dossier finalize "$APP"` (requires the CV checks too when a CV exists; for a letter-only
+   paragraphs `p1…pN`) unless `preview: never`. Approving makes the final files; without a preview, `dossier finalize "$APP"` (requires the CV checks too when a CV exists; for a letter-only
    job, copy `letter/letter.pdf` to `<Lastname>_<Firstname>_CoverLetter_<Company>.pdf`
    yourself). Tell the user the path, word count, proof points used and the cited company
    facts.

@@ -268,6 +268,9 @@ are printed by the renderer in `lang` — `subject` holds only the subject itsel
 
 **preferences.yaml** (top level, under `defaults:` or `by_country.<CC>:`)
 - `preview: ask|always|never` (default `ask`) — references/preview-loop.md.
+- `ui_language: en|fr|de|it` (top level) — the language dossier talks to the user in and the
+  browser pages' language (each page has a switcher). Set by setup from the language the user
+  writes in. Not the documents' language (that is per application).
 - `hackathons_as: section|projects|experience` (default `section`); `selection.hackathons_as`
   overrides per application.
 - `opensource_as: section|projects|experience` (default `section`, an "Open Source" heading);
@@ -304,8 +307,9 @@ number / length checks skipped); placeholders and private repo names still block
 
 **APP/preview/** — `session.json {url, port, pid, round, token, app, started_at,
 stopped_at, log, opened}`; `feedback.json {version: 1, round, state: open|submitted|approved,
-seq, items, decisions, submitted_at, approved_at, approved_by: page|terminal, previous:
-[…]}`. Item: `{id: "r<round>-<n>", round, source: page|terminal, kind: comment|edit|undo,
+seq, items, decisions, submitted_at, approved_at, approved_by: page|terminal, approved_build,
+finalized?: {at, files: [file names in APP], notes?} | {at, files: [], error}, previous: […]}`
+(`finalized` = what approving made: report, PDFs, `dossier.html`; cleared by a new round). Item: `{id: "r<round>-<n>", round, source: page|terminal, kind: comment|edit|undo,
 target: {doc: cv|letter, entry_id, bullet_id, line_text, page, bbox}, text, at, reply?:
 {text, at}, change?: {kind, section, ref, bullet_id, field, before, after}}`. Special
 `entry_id`s: `header`, `summary`, `skills`, `letter` (bullet ids `p1…pN`, `subject`,

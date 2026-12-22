@@ -65,6 +65,8 @@ Just talk to it. These are the skills behind each kind of request:
   Ireland, Benelux, Nordics, US, Canada and a default: photo, birth date, permit, paper size,
   length and letter style follow local practice. Resumes in **English, French, German and
   Italian**.
+- **In your language.** dossier talks to you, and shows its preview and job board, in English,
+  French, German or Italian: the language you write in, with a switcher on each page.
 - **Checked before you see it.** Page fit, layout, language, keyword coverage (reported,
   never stuffed), writing lint and an integrity report. The first PDF you see already passes.
 - **You stay in control.** dossier never sends an email, posts a message or submits a form.

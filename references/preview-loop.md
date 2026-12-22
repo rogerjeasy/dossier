@@ -15,7 +15,7 @@ Runs after the build passes (and after the reviewer round in `apply`), before `f
    (`stale_approval_reset: true`) and `preview wait` never returns an old approval. Optional: load the URL once with the Playwright tools and check
    it rendered without console errors. Tell the user in one line: it's open, they can click any
    line to comment or edit, or just tell you here; **Approve** (page) or "looks good" (here)
-   finalises.
+   finalises: one click on the page makes the final PDFs and offers them for download there.
 3. Start `dossier preview wait "$APP"` in the background (Claude Code: Bash
    `run_in_background` or Monitor; Codex: run it and poll). While it runs, every change the user
    types in the terminal goes onto the page: `dossier preview add "$APP" --text "…"
@@ -37,9 +37,15 @@ Runs after the build passes (and after the reviewer round in `apply`), before `f
    checks pass, via layout-editor for layout fixes. Then **always** `dossier preview round
    "$APP"` — also when every item only got a reply — so the page reloads and `wait` stops
    returning the old `submitted` state. Back to step 3.
-6. **`approved`** (page or terminal) → step 7.
-7. `dossier report "$APP"` → `dossier finalize "$APP"` (refuses when the preview approval
-   is for an older build) → `dossier preview stop "$APP"` →
-   `dossier preview export "$APP"` (static shareable `APP/dossier.html`; mention it).
+6. **`approved`** (page or terminal) → step 7. Approving already made the final files: the
+   page's Approve and `dossier preview approve` both write `report.md`, the PDFs under clean
+   names and `dossier.html`, and record them in the wait result's `finalized`
+   (`{files, notes?}` or `{error}`).
+7. `finalized.files` lists the PDFs → nothing to run: name the files in one line (the page
+   already offers them for download) and mention any `notes`. Leave the preview running so
+   the download links keep working; it stops by itself after 2 idle hours. Only when
+   `finalized` is missing or has an `error`: `dossier report "$APP"` → `dossier finalize
+   "$APP"` (refuses when the preview approval is for an older build) → `dossier preview
+   export "$APP"` (static shareable `APP/dossier.html`; mention it).
 8. If the user made any `edit`, ask once at hand-over: "Save your edits to the profile so future
    CVs use them?" → yes: profile-curator `save-answers` with the `user_edits`.

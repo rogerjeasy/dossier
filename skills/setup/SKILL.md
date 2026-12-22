@@ -37,6 +37,12 @@ refuses otherwise, because the plugin may be a git repo and is replaced on updat
 dossier init --workspace ~/dossier-workspace
 ```
 
+Then, without asking, set the interface language to the language the user writes in (`en`,
+`fr`, `de` or `it`; anything else → `en`): `ui_language: fr` at the top of
+`profile/preferences.yaml`. From here on, talk to them in that language
+(`../../references/platform.md` §3). The preview and the job board open in it too, and the
+user can switch on the page or say "switch to English".
+
 ## 3. Where should your profile come from?
 
 One question, multi-select (platform.md §3), recommended option first:

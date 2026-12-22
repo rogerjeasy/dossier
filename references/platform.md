@@ -76,6 +76,13 @@ artifacts either way.
 
 Only the orchestrator talks to the user. Batch questions; ask once per stage.
 
+**In the user's language.** Talk, ask and report in the language the user writes in, or in
+`ui_language` from `preferences.yaml` (en, fr, de, it) when they haven't written yet. Questions,
+option labels, summaries and hand-overs included; file names, commands and quoted posting text
+stay as they are. The browser pages (preview, job board) follow `ui_language` too and have a
+language switcher. This is separate from the documents' language, which is chosen per
+application.
+
 - **Claude Code:** `AskUserQuestion` (max 4 questions per call, 2–4 options each, an
   "Other" free-text answer is always available; mark the recommended option first with
   "(Recommended)"). Use several calls in a row if more than 4 questions are needed.

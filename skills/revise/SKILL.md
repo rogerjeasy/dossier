@@ -26,7 +26,7 @@ Read `../../references/platform.md` first. `dossier` = `node "$DOSSIER_ROOT/scri
    moves) need no writer: brief the layout-editor or edit `selection.json` layout settings. For letter-only changes: `dossier letter "$APP"`.
 4. Re-run **reviewer** only if content changed materially (new entries, language switch).
 5. Preview: if `preferences.yaml` `preview` is not `never` (or the user asks to see it), follow
-   `../../references/preview-loop.md` (it runs report → finalize at the end); otherwise
+   `../../references/preview-loop.md` (approving makes the final files); otherwise
    `dossier report "$APP"`, `dossier finalize "$APP"`. Tell the user what changed (one line
    per change — `dossier diff "$APP" --text` lists it) and the new PDF paths.
 
