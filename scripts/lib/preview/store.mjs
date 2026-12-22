@@ -266,6 +266,7 @@ export function nextRound(app, { now = new Date() } = {}) {
     fb.approved_at = null;
     fb.approved_by = null;
     fb.approved_build = null;
+    delete fb.finalized;
   });
   const s = readSession(app);
   if (s) writeSession(app, { ...s, round: f.round });
@@ -274,5 +275,5 @@ export function nextRound(app, { now = new Date() } = {}) {
 
 /** What `preview wait` prints. */
 export function waitResult(f, extra = {}) {
-  return { state: f.state, round: f.round, submitted_at: f.submitted_at, approved_at: f.approved_at, approved_by: f.approved_by, approved_build: f.approved_build ?? null, items: f.items, ...extra };
+  return { state: f.state, round: f.round, submitted_at: f.submitted_at, approved_at: f.approved_at, approved_by: f.approved_by, approved_build: f.approved_build ?? null, finalized: f.finalized ?? null, items: f.items, ...extra };
 }

@@ -12,6 +12,7 @@ import {
 } from '../lib/preview/store.mjs';
 import { buildState } from '../lib/preview/state.mjs';
 import { pageHtml } from '../lib/preview/page.mjs';
+import { exportStatic, approveAndFinalize } from '../lib/finalize.mjs';
 
 const SERVER = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'lib', 'preview', 'server.mjs');
 
@@ -23,7 +24,8 @@ export const help = `  preview APP [--port P] [--no-open]
                                  record a terminal request (shown on the page)
   preview reply APP --id ID --text "…"   answer a request on the page
   preview round APP              a new build landed: reload the page, round+1
-  preview approve APP            record approval given in the terminal
+  preview approve APP            record approval given in the terminal and make the final
+                                 files (report, PDFs, shareable page), like Approve on the page
   preview status APP             session + feedback summary
   preview stop APP               stop the server
   preview export APP             static shareable APP/dossier.html (no server, no edit controls)`;
@@ -160,10 +162,12 @@ export const commands = {
         out({ round: f.round, state: f.state, url: s?.url ?? null, running: Boolean(s && !s.stopped_at && pidAlive(s.pid)),
           ...(check?.pass ? {} : { warning: 'check.json does not pass — the page will wait for a passing build' }) });
       },
-      approve(a) {
+      async approve(a) {
+        // Approving makes the final files too (report, PDFs, shareable page), like the page does.
         const dir = appDir(parseFlags(a).pos[0]);
-        const f = feedbackError(() => approve(dir, { by: 'terminal' }));
-        out({ state: f.state, round: f.round, approved_at: f.approved_at });
+        feedbackError(() => readFeedback(dir));
+        const f = await approveAndFinalize(dir, { by: 'terminal' });
+        out({ state: f.state, round: f.round, approved_at: f.approved_at, finalized: f.finalized });
       },
       async status(a) {
         const dir = appDir(parseFlags(a).pos[0]);
@@ -187,16 +191,7 @@ export const commands = {
         out({ stopped: true, was_running: Boolean(live), pid: s.pid });
       },
       async export(a) {
-        const dir = appDir(parseFlags(a).pos[0]);
-        const imageFor = (doc, n, file) => `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`;
-        const state = await buildState(dir, { imageFor, includeExtras: true });
-        // A shared copy carries no requests, replies or session details.
-        state.feedback = { round: state.round, state: 'open', items: [], previous: [], decisions: {} };
-        state.changes = null;
-        const html = pageHtml({ mode: 'static', data: state, title: `${state.title} — dossier` });
-        const target = path.join(dir, 'dossier.html');
-        fs.writeFileSync(target, html);
-        out({ written: target, bytes: Buffer.byteLength(html), pages: Object.fromEntries(Object.entries(state.docs).map(([k, v]) => [k, v.blocked ? 'blocked (checks not passing)' : v.pages.length])) });
+        out(await exportStatic(appDir(parseFlags(a).pos[0])));
       },
     };
     if (sub && subs[sub]) return subs[sub](rest);

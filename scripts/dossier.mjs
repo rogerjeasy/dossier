@@ -21,12 +21,11 @@ import { loadLintRules, lintSelection, lintLetter } from './lib/lint.mjs';
 import { integrityReport } from './lib/integrity.mjs';
 import { screenerScore } from './lib/scoring.mjs';
 import { archiveSelection } from './lib/diff.mjs';
-import { recordVariant, variantFromApp } from './lib/ledger.mjs';
 import { checkSelection } from './lib/guardrails.mjs';
 import { buildReport } from './lib/report.mjs';
 import { installCodexAgents } from './lib/codex-agents.mjs';
 import { parseFlags, out, appDir, appInputs } from './lib/cli.mjs';
-import { feedbackPath, readFeedback, approvalIsStale } from './lib/preview/store.mjs';
+import { finalizeApp } from './lib/finalize.mjs';
 
 const [, , cmd, ...rest] = process.argv;
 
@@ -257,35 +256,7 @@ ${modules.map((m) => m.help).filter(Boolean).join('\n')}`);
   },
 
   finalize(args) {
-    const dir = appDir(args[0]);
-    const { profile, job } = appInputs(dir);
-    const per = profile.personal;
-    const clean = (x) => String(x ?? '').replace(/[^\p{L}\p{N}]+/gu, '');
-    const stem = `${clean(per.last_name)}_${clean(String(per.first_name).split(/\s+/)[0])}`;
-    const company = clean(job?.company ?? 'Company');
-    const written = [];
-    const cv = path.join(dir, 'cv', 'resume.pdf');
-    const letter = path.join(dir, 'letter', 'letter.pdf');
-    const check = readJsonIf(path.join(dir, 'check.json'));
-    if (!check?.pass) throw new UserError('CV checks have not passed — refusing to finalize');
-    // A preview approval covers one build. If a preview ran for this application, the build
-    // being finalized must be the one the user approved (or they must not have been asked at all).
-    let previewNote = null;
-    if (fs.existsSync(feedbackPath(dir))) {
-      const fb = readFeedback(dir);
-      if (approvalIsStale(dir, fb)) {
-        throw new UserError('the preview approval is for an older build — run `dossier preview APP` (it opens a new round) and get approval for this build, or `dossier preview round APP` first');
-      }
-      if (fb.state !== 'approved') previewNote = `preview round ${fb.round} is "${fb.state}", not approved — finalizing without a preview approval for this build`;
-    }
-    if (fs.existsSync(cv)) { const t = path.join(dir, `${stem}_CV_${company}.pdf`); fs.copyFileSync(cv, t); written.push(t); }
-    if (fs.existsSync(letter)) {
-      const lc = readJsonIf(path.join(dir, 'letter', 'check.json'));
-      if (!lc?.pass) throw new UserError('letter checks have not passed — refusing to finalize');
-      const t = path.join(dir, `${stem}_CoverLetter_${company}.pdf`); fs.copyFileSync(letter, t); written.push(t);
-    }
-    recordVariant(dir, variantFromApp(dir));
-    out({ written, ...(previewNote ? { warning: previewNote } : {}) });
+    out(finalizeApp(appDir(args[0])));
   },
 
   'install-codex-agents'(args) {
