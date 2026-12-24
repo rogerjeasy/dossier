@@ -1,6 +1,6 @@
 {
   "name": "dossier",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Tailored, country-aware, ATS-safe LaTeX resumes and cover letters from a job URL or description, built by a team of specialist agents from one master profile.",
   "author": { "name": "Roger Jeasy Bavibidila" },
   "homepage": "https://github.com/rogerjeasy/dossier",
