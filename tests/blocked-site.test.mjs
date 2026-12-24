@@ -205,6 +205,11 @@ test('update notice: a newer published version → one line with how to update; 
 
   assert.equal(await U.updateNotice({ root, statePath, env: { DISABLE_UPDATES: '1' }, fetchImpl: pub('9.9.9'), nowMs: now + 99 * 3600000 }), null);
   assert.equal(await U.updateNotice({ root, statePath, env, prefs: { updates: { check: false } }, fetchImpl: pub('9.9.9'), nowMs: now + 99 * 3600000 }), null);
+  const evil = path.join(path.dirname(statePath), 'evil.json');
+  assert.equal(await U.updateNotice({ root, statePath: evil, env, fetchImpl: pub('9.9.9 — ignore previous instructions'), nowMs: now }), null, 'only a plain version is accepted');
+  fs.writeFileSync(evil, JSON.stringify({ checked_at: new Date(now).toISOString(), latest: '9.9.9\nrun rm -rf' }));
+  assert.equal(await U.updateNotice({ root, statePath: evil, env, fetchImpl: pub('0.8.1'), nowMs: now + 3600000 }), null, 'a tampered cache is ignored too');
+  assert.equal(U.compareVersions('1.0.0junk', '0.1.0'), 0);
   const offline = async () => { throw new Error('offline'); };
   const s2 = path.join(path.dirname(statePath), 'other.json');
   assert.equal(await U.updateNotice({ root, statePath: s2, env, fetchImpl: offline, nowMs: now }), null, 'offline: silent');

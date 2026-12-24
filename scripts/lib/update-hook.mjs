@@ -29,9 +29,14 @@ export function manifestUrl(homepage) {
   return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/HEAD/.claude-plugin/plugin.json` : null;
 }
 
+// The published version is shown to the user and put into the session's context: only a
+// plain x.y.z (or x.y.z-tag) is accepted, so the remote file can't carry text into either.
+const VERSION_RE = /^\d{1,6}\.\d{1,6}\.\d{1,6}(?:-[0-9A-Za-z.]{1,20})?$/;
+export const validVersion = (v) => (typeof v === 'string' && VERSION_RE.test(v) ? v : null);
+
 /** 1 when a is newer than b, -1 when older, 0 when equal or unreadable. */
 export function compareVersions(a, b) {
-  const p = (v) => String(v ?? '').match(/^(\d+)\.(\d+)\.(\d+)/)?.slice(1).map(Number);
+  const p = (v) => validVersion(v)?.match(/^(\d+)\.(\d+)\.(\d+)/).slice(1).map(Number);
   const x = p(a); const y = p(b);
   if (!x || !y) return 0;
   for (let i = 0; i < 3; i += 1) if (x[i] !== y[i]) return x[i] > y[i] ? 1 : -1;
@@ -60,14 +65,14 @@ export async function updateNotice({ fetchImpl = fetch, nowMs = Date.now(), stat
   if (disabled(env, prefs)) return null;
   const me = installed(root);
   const url = manifestUrl(me?.homepage);
-  if (!me?.version || !url) return null;
+  if (!validVersion(me?.version) || !url) return null;
   let state = {};
   try { state = JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch { state = {}; }
-  let latest = state.latest ?? null;
+  let latest = validVersion(state.latest);
   if (!state.checked_at || nowMs - Date.parse(state.checked_at) >= DAY_MS) {
     try {
       const r = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(2500) });
-      if (r.ok) latest = (await r.json())?.version ?? latest;
+      if (r.ok) latest = validVersion((await r.json())?.version) ?? latest;
     } catch { /* offline: try again tomorrow */ }
     state = { ...state, checked_at: new Date(nowMs).toISOString(), latest };
   }
