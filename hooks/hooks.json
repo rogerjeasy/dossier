@@ -1,5 +1,5 @@
 {
-  "description": "dossier: one-line notices at session start — GitHub repos changed since the last sync, follow-ups due today, new roles on the watchlist (silent otherwise)",
+  "description": "dossier: one-line notices at session start — a newer dossier version to install, GitHub repos changed since the last sync, follow-ups due today, new roles on the watchlist, careers sites ready to be read again (silent otherwise)",
   "hooks": {
     "SessionStart": [
       {
@@ -18,6 +18,11 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/lib/watch-hook.mjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/lib/update-hook.mjs\"",
             "timeout": 5
           }
         ]

@@ -19,7 +19,9 @@ submitted for you.
    claude plugin install dossier@dossier
    ```
 
-   For Codex, see [Install](#install).
+   Then turn on updates: in Claude Code run `/plugin`, open **Marketplaces**, choose
+   **dossier**, turn on **auto-update**. Fixes then arrive by themselves. For Codex, see
+   [Install](#install).
 3. **Create your profile**: say "set up dossier" (or `/dossier:setup`). It builds your profile
    from a resume (PDF, Word, text), a LinkedIn PDF export, a LaTeX or JSON Resume file, or a
    10-minute interview. You confirm each fact; only confirmed facts reach a resume.
@@ -92,9 +94,14 @@ Just talk to it. These are the skills behind each kind of request:
 ```bash
 claude plugin marketplace add rogerjeasy/dossier
 claude plugin install dossier@dossier
-# update later:
-claude plugin marketplace update dossier
+# update now (or: /plugin → Marketplaces → dossier → Update marketplace, then /reload-plugins):
+claude plugin marketplace update dossier && claude plugin update dossier@dossier
 ```
+
+Updates arrive by themselves once auto-update is on for the dossier marketplace (`/plugin` →
+Marketplaces → dossier); Claude Code leaves it off for marketplaces outside Anthropic's own.
+Without it, dossier says at session start when a newer version is out (one check a day,
+nothing about you is sent; off with `updates: {check: false}` in `preferences.yaml`).
 
 **Codex**
 
