@@ -7,7 +7,7 @@ import path from 'node:path';
 import { UserError, workspaceDir, readJsonIf } from '../lib/util.mjs';
 import { parseFlags, out } from '../lib/cli.mjs';
 import { scoutsDir, scoutPaths, readScout, readListings } from '../lib/scout/store.mjs';
-import { scoutArg, startScout, rescan, rankScout, canRescan, fetchDetails } from './scout.mjs';
+import { scoutArg, startScout, rescan, rankScout, canRescan, fetchDetails, blockedAdvice } from './scout.mjs';
 import { readWatch, addWatch, removeWatch, recordRun, isDue, digest, digestText, digestRow, markSeen, EVERY } from '../lib/watch.mjs';
 
 const DETAILS_PER_RUN = 15;
@@ -52,7 +52,14 @@ export async function runWatches(ws, { due = false, only = null, fetchImpl = fet
     if (!scout) { recordRun(ws, name, { ok: false, error: 'scout folder missing — run `dossier scout start URL` again', now }); ran.push({ scout: name, ok: false, error: 'scout folder missing' }); continue; }
     if (!canRescan(scout)) { const error = BROWSER_ONLY(scout.company ?? name); recordRun(ws, name, { ok: false, error, now }); ran.push({ scout: name, company: scout.company, ok: false, error }); continue; }
     try {
-      let { data, merged } = await rescan(ws, dir, { fetchImpl });
+      let { data, merged, blocked } = await rescan(ws, dir, { fetchImpl });
+      if (blocked) {
+        // The site said stop: what it gave so far is saved; come back when it allows.
+        const error = blockedAdvice(blocked, { company: scout.company ?? name, dir, url: scout.url }).message;
+        recordRun(ws, name, { ok: false, error, now, retryAt: blocked.retry_at });
+        ran.push({ scout: name, company: scout.company, ok: false, blocked: blocked.kind, retry_at: blocked.retry_at, error });
+        continue;
+      }
       // New for this watch = first seen after its last successful run (not the scout's own
       // `new_ids`, which only covers the latest merge: a failed run or a manual re-scan in
       // between would otherwise lose those roles for good). First run = baseline.

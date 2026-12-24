@@ -68,6 +68,26 @@ criteria then override the remembered ones key by key.
   Postings you save by hand into `SCOUT/jobs/` are cleaned by `scout batches` before any
   agent reads them (hidden text and AI-aimed lines removed and listed).
 
+**`blocked` in the output** — the site said no to automated reading. dossier already read
+it politely (one request at a time, a pause between Workday pages, waiting as long as the
+site asked) before giving up, and kept whatever it read (`read_so_far`). Never fall back
+to the browser to get around it (platform.md §4). Say it in one line in the user's
+language, from `blocked.message`, then follow `blocked.next`:
+
+- `kind: rate_limited` (HTTP 429/503, "too many requests") — temporary. Run
+  `dossier scout retry "$SCOUT"` **in the background** right away: it waits until
+  `retry_at` (15 min unless the site said otherwise), reads again and fetches the postings
+  still missing; when it finishes, carry on from §2 with what it read. If there are roles
+  already (`read_so_far` > 0), continue with those meanwhile. If the session ends first,
+  the SessionStart notice reminds the user ("say “retry Acme”").
+- `kind: bot_check` (an anti-robot page like "Just a moment…") — don't try again in this
+  session unless the user asks; `scout retry` after `retry_at` (an hour) often works,
+  because these checks usually follow a burst of requests. Offer the other way in: the user
+  opens the careers page themselves and pastes a posting's text or link (apply skill).
+
+The same `blocked` field can come back from `scout details` (with `deferred`: postings not
+fetched yet) — same handling; `scout retry` fetches them.
+
 Tell the user one line, e.g. "Goldman Sachs: 761 open roles, 10 match what you asked for
 (Software Engineer / Full Stack Developer · Europe · junior–associate) — reading them
 properly now; the board is opening." Without criteria: "65 look relevant to your profile —

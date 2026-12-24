@@ -8,7 +8,7 @@ import { UserError, workspaceDir, expandHome, readJson, readJsonIf, writeJson, s
 import { loadProfile, loadPreferences } from '../lib/profile.mjs';
 import { parseFlags, out, appDir } from '../lib/cli.mjs';
 import { pidAlive, readSession as readPreviewSession, readFeedback, approvalIsStale } from '../lib/preview/store.mjs';
-import { resolve as resolveAdapter, adapterByName, ADAPTERS } from '../lib/scout/adapters.mjs';
+import { resolve as resolveAdapter, adapterByName, ADAPTERS, BlockedError } from '../lib/scout/adapters.mjs';
 import { profileDigest, rankAll, worthScreening } from '../lib/scout/rank.mjs';
 import { clean, countryCode } from '../lib/scout/text.mjs';
 import { normalizeCriteria, mergeCriteria, criteriaFromFlags, describeCriteria } from '../lib/scout/criteria.mjs';
@@ -41,6 +41,9 @@ export const help = `  scout start URL [--company C] [criteria]
   scout rank SCOUT [--max N] [criteria]
                                  change the criteria and/or re-rank; shortlist of up to N roles worth screening (default ${DEFAULT_SHORTLIST})
   scout details SCOUT [--ids a,b] fetch full postings for the shortlist → jobs/<id>.md, then re-rank
+  scout retry SCOUT [--wait-max 20]
+                                 the site said "too many requests" earlier: wait until the time it
+                                 asked for (at most N minutes), then read it again, politely
   scout batches SCOUT [--size 6] [--top ${DEFAULT_SCREEN}] [--ids a,b]
                                  split unscreened roles into job-screener batches
   scout verdicts SCOUT           validate screen/*.json (job-screener output)
@@ -156,7 +159,7 @@ export const canRescan = (scout) => Boolean(scout?.adapter && scout.adapter !== 
  * (new / closed roles), record the scan and re-rank. What `scout start` does on a known company
  * and what `watch run` does on a schedule.
  */
-export async function rescan(ws, dir, { fetchImpl = fetch, max = DEFAULT_SHORTLIST } = {}) {
+export async function rescan(ws, dir, { fetchImpl = fetch, max = DEFAULT_SHORTLIST, ctxExtra = {} } = {}) {
   const scout = readScout(dir);
   if (!scout) throw new UserError(`no scout at ${dir}`);
   if (!canRescan(scout)) throw new UserError(`${scout.company ?? path.basename(dir)}: this careers page has no public job API dossier can read, so it can only be re-scanned with a browser in a session`);
@@ -164,16 +167,41 @@ export async function rescan(ws, dir, { fetchImpl = fetch, max = DEFAULT_SHORTLI
   // Sites that page slowly (Workday: 20 a page) are searched per wanted title instead of read whole.
   const searches = adapter.searchable && scout.criteria?.titles?.length ? scout.criteria.titles : null;
   let listings;
-  try { listings = await adapter.list(scout.params, { fetch: fetchImpl, searches }); } catch (e) {
-    writeScout(dir, { ...scout, last_error: e.message, last_error_at: new Date().toISOString() });
-    throw new UserError(`${adapter.label}: ${e.message}`);
+  let blocked = null;
+  try { listings = await adapter.list(scout.params, { fetch: fetchImpl, searches, ...ctxExtra }); } catch (e) {
+    if (!(e instanceof BlockedError)) {
+      writeScout(dir, { ...scout, last_error: e.message, last_error_at: new Date().toISOString() });
+      throw new UserError(`${adapter.label}: ${e.message}`);
+    }
+    // The site said stop. Keep what it gave before that and remember when to come back.
+    blocked = { ...e.toJSON(), read_so_far: e.partial?.length ?? 0 };
+    if (!e.partial?.length) {
+      writeScout(dir, { ...scout, blocked, last_error: e.message, last_error_at: blocked.at });
+      return { scout: { ...scout, blocked }, adapter, merged: null, data: null, searches, blocked };
+    }
+    listings = e.partial;
   }
-  const merged = mergeListings(dir, listings, { partial: Boolean(searches) });
-  const { last_error: _e, last_error_at: _a, ...rest } = scout;
-  rest.scans = [...(scout.scans ?? []), { at: new Date().toISOString(), total: merged.total, new: merged.new, closed: merged.closed, ...(searches ? { searched: searches } : {}) }].slice(-30);
+  const merged = mergeListings(dir, listings, { partial: Boolean(searches) || Boolean(blocked) });
+  const { last_error: _e, last_error_at: _a, blocked: _b, ...rest } = scout;
+  if (blocked) Object.assign(rest, { blocked, last_error: `${blocked.host}: stopped after ${blocked.read_so_far} roles`, last_error_at: blocked.at });
+  rest.scans = [...(scout.scans ?? []), { at: new Date().toISOString(), total: merged.total, new: merged.new, closed: merged.closed, ...(searches ? { searched: searches } : {}), ...(blocked ? { incomplete: true } : {}) }].slice(-30);
   writeScout(dir, rest);
   const { data } = rankScout(ws, dir, { max });
-  return { scout: rest, adapter, merged, data, searches };
+  return { scout: rest, adapter, merged, data, searches, blocked };
+}
+
+/** What the user is told, and what happens next, when a careers site refuses dossier. */
+export function blockedAdvice(blocked, { company, dir, url }) {
+  const when = blocked.retry_at;
+  const common = { kind: blocked.kind, host: blocked.host, status: blocked.status, retry_at: when, read_so_far: blocked.read_so_far ?? 0 };
+  if (blocked.kind === 'bot_check') {
+    return { ...common,
+      message: `${company}'s careers site (${blocked.host}) answered with an anti-robot check ("Just a moment…"). dossier does not try to get past such checks, and a browser would meet the same one.`,
+      next: `Tell the user plainly, in their language. Do NOT open the site in a browser to get around it. Offer: (1) retry later — \`dossier scout retry "${dir}"\` (the check often clears after a while; the SessionStart notice reminds them after ${when}); (2) they open ${url} themselves, and paste a posting's text or its link for a single application (apply skill).` };
+  }
+  return { ...common,
+    message: `${company}'s careers site (${blocked.host}) asked dossier to slow down (HTTP ${blocked.status}) and kept refusing after waiting. ${common.read_so_far ? `${common.read_so_far} roles were read and saved before that; the rest come on the retry.` : 'Nothing was read yet.'}`,
+    next: `Tell the user plainly, in their language, that this is the site's limit, not an error on their side. Do NOT switch to a browser to get around it. dossier retries by itself: run \`dossier scout retry "${dir}"\` in the background now (it waits until ${when}, then reads politely), and the SessionStart notice reminds them if the session ends first.` };
 }
 
 async function fetchDetails(dir, ids, { ctx = { fetch } } = {}) {
@@ -184,8 +212,11 @@ async function fetchDetails(dir, ids, { ctx = { fetch } } = {}) {
   const fetched = [];
   const failed = [];
   const needsBrowser = [];
+  const deferred = [];
+  let blocked = null;
   let changed = false;
   await pool(ids, 4, async (id) => {
+    if (blocked) return deferred.push(id); // the site said stop: don't keep knocking
     const item = byId.get(id);
     if (!item) return failed.push({ id, error: 'unknown id' });
     if (fs.existsSync(jobFile(dir, id))) return undefined;
@@ -199,11 +230,14 @@ async function fetchDetails(dir, ids, { ctx = { fetch } } = {}) {
       if (d.open === false) { item.open = false; changed = true; }
       writeJobFile(dir, item, d.text, { method: 'api' });
       fetched.push(id);
-    } catch (e) { failed.push({ id, url: item.url, error: e.message }); }
+    } catch (e) {
+      if (e instanceof BlockedError) { blocked ??= e.toJSON(); deferred.push(id); } else failed.push({ id, url: item.url, error: e.message });
+    }
     return undefined;
   });
   if (changed) writeJson(scoutPaths(dir).listings, L);
-  return { fetched, failed, needs_browser: needsBrowser };
+  if (blocked) writeScout(dir, { ...readScout(dir), blocked: { ...blocked, details_left: deferred.length } });
+  return { fetched, failed, needs_browser: needsBrowser, ...(blocked ? { blocked, deferred } : {}) };
 }
 
 async function boardSession(dir) {
@@ -254,7 +288,10 @@ export async function startScout(url, flags = {}, { fetchImpl = fetch } = {}) {
   const { criteria, warnings } = scanCriteria(flags, prev);
   const scout = { company, url, adapter: resolved.adapter, params: resolved.params, via: resolved.via, ...(resolved.found ? { board_url: resolved.found } : {}),
     criteria, created_at: prev?.created_at ?? new Date().toISOString(), scans: prev?.scans ?? [] };
-  writeScout(dir, scout);
+  writeScout(dir, resolved.blocked ? { ...scout, blocked: resolved.blocked } : scout);
+  if (resolved.blocked) {
+    return { scout: dir, company, adapter: 'browser', blocked: blockedAdvice(resolved.blocked, { company, dir, url }), criteria: describeCriteria(criteria).map((c) => c.label), criteria_warnings: warnings };
+  }
   if (resolved.adapter === 'browser') {
     return { scout: dir, company, adapter: 'browser', needs_browser: true, criteria: describeCriteria(criteria).map((c) => c.label), criteria_warnings: warnings,
       next: `No public job API found. Collect the listings in a browser and run: dossier scout import "${dir}" listings.json` };
@@ -262,17 +299,56 @@ export async function startScout(url, flags = {}, { fetchImpl = fetch } = {}) {
   const adapter = adapterByName(resolved.adapter);
   let merged;
   let data;
-  try { ({ merged, data } = await rescan(ws, dir, { fetchImpl, max: Number(flags.max ?? DEFAULT_SHORTLIST) })); } catch (e) {
+  let blocked;
+  try { ({ merged, data, blocked } = await rescan(ws, dir, { fetchImpl, max: Number(flags.max ?? DEFAULT_SHORTLIST) })); } catch (e) {
     if (e instanceof UserError) throw new UserError(`${e.message} — fall back to the browser (scout import)`);
     throw e;
   }
+  const advice = blocked ? { blocked: blockedAdvice(blocked, { company, dir, url }) } : {};
+  if (!merged) return { scout: dir, company, adapter: resolved.adapter, adapter_label: adapter.label, ...advice, criteria: describeCriteria(criteria).map((c) => c.label), criteria_warnings: warnings };
   const L = new Map(readListings(dir).items.map((i) => [i.id, i]));
-  return { scout: dir, company, adapter: resolved.adapter, adapter_label: adapter.label, total: merged.total, new: merged.new, closed: merged.closed,
+  return { scout: dir, company, adapter: resolved.adapter, adapter_label: adapter.label, ...advice, total: merged.total, new: merged.new, closed: merged.closed,
     first_scan: merged.first_scan, criteria: describeCriteria(data.criteria).map((c) => c.label), criteria_warnings: warnings,
     ...(data.criteria ? { matching_criteria: data.matching } : {}), shortlist: data.shortlist.length, experience_years: data.experience_years,
     top: data.results.filter((r) => data.shortlist.includes(r.id)).slice(0, 8).map((r) => ({ id: r.id, score: r.score, title: L.get(r.id)?.title, location: L.get(r.id)?.location?.text })),
     ...(data.criteria && data.shortlist.length < 5 && data.near_misses.length ? { near_misses: data.near_misses } : {}),
     ...(data.criteria && !data.shortlist.length ? { hint: 'nothing passes the criteria — loosen them (scout rank SCOUT --titles … / --any-country) or check criteria_warnings' } : {}) };
+}
+
+/**
+ * `scout retry`: a site said "too many requests" (or showed an anti-robot check) earlier. Wait
+ * until the time it asked for — when that is at most `waitMax` minutes away — then read the
+ * listing again (politely) and fetch the postings still missing from the shortlist.
+ */
+export async function retryScout(dir, { waitMax = 20, fetchImpl = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now } = {}) {
+  const ws = workspaceDir();
+  const scout = readScout(dir);
+  if (!scout) throw new UserError(`no scout at ${dir}`);
+  const company = scout.company ?? path.basename(dir);
+  if (!scout.blocked) return { scout: dir, company, retried: false, note: 'nothing to retry: the last read of this site went through' };
+  const waitMs = Date.parse(scout.blocked.retry_at ?? 0) - now();
+  if (waitMs > waitMax * 60000) {
+    return { scout: dir, company, retried: false, retry_at: scout.blocked.retry_at,
+      note: `the site asked dossier to wait until ${scout.blocked.retry_at}; the SessionStart notice will remind the user then (or run \`dossier scout retry\` again later)` };
+  }
+  if (waitMs > 0) await sleep(waitMs);
+  if (!canRescan(scout)) {
+    // Blocked while finding the board: try to recognise it again.
+    const resolved = await resolveAdapter(scout.url, { fetch: fetchImpl });
+    if (resolved.blocked) { writeScout(dir, { ...scout, blocked: resolved.blocked }); return { scout: dir, company, retried: true, blocked: blockedAdvice(resolved.blocked, { company, dir, url: scout.url }) }; }
+    const { blocked: _b, ...rest } = scout;
+    writeScout(dir, { ...rest, adapter: resolved.adapter, params: resolved.params, via: resolved.via, ...(resolved.found ? { board_url: resolved.found } : {}) });
+    if (resolved.adapter === 'browser') return { scout: dir, company, retried: true, needs_browser: true, next: `No public job API found. Collect the listings in a browser and run: dossier scout import "${dir}" listings.json` };
+  }
+  const { merged, data, blocked } = await rescan(ws, dir, { fetchImpl, ctxExtra: { sleep } });
+  if (blocked) return { scout: dir, company, retried: true, ...(merged ? { total: merged.total, new: merged.new } : {}), blocked: blockedAdvice(blocked, { company, dir, url: scout.url }) };
+  const missing = data.shortlist.filter((id) => !fs.existsSync(jobFile(dir, id)));
+  const r = missing.length ? await fetchDetails(dir, missing, { ctx: { fetch: fetchImpl, sleep } }) : { fetched: [], failed: [] };
+  if (!r.blocked) { const { blocked: _b, ...rest } = readScout(dir); writeScout(dir, rest); }
+  if (r.fetched.length) rankScout(ws, dir);
+  return { scout: dir, company, retried: true, total: merged.total, new: merged.new, shortlist: data.shortlist.length, fetched: r.fetched.length, failed: r.failed.length,
+    ...(r.blocked ? { blocked: blockedAdvice(r.blocked, { company, dir, url: scout.url }), deferred: r.deferred.length } : {}),
+    next: r.blocked ? null : 'Read again. Continue the scout skill from §2 (board) / §3 (screen the new postings).' };
 }
 
 // ------------------------------------------------------------------ commands
@@ -345,8 +421,15 @@ const subs = {
       : rank.shortlist.slice(0, Number(flags.top ?? rank.shortlist.length));
     const r = await fetchDetails(dir, ids);
     const { data } = rankScout(ws, dir, { max: Math.max(DEFAULT_SHORTLIST, rank.shortlist.length) });
+    const sc = readScout(dir);
     out({ requested: ids.length, fetched: r.fetched.length, failed: r.failed, needs_browser: r.needs_browser, shortlist: data.shortlist.length,
+      ...(r.blocked ? { blocked: blockedAdvice(r.blocked, { company: sc.company, dir, url: sc.url }), deferred: r.deferred.length } : {}),
       ...(r.needs_browser.length ? { next: 'Fetch these postings in a browser and save each as the given file (first lines: Source/Method/Fetched/Title, blank line, then the text).' } : {}) });
+  },
+
+  async retry(args) {
+    const { flags, pos } = parseFlags(args);
+    out(await retryScout(scoutArg(pos[0], workspaceDir()), { waitMax: Number(flags['wait-max'] ?? 20) }));
   },
 
   batches(args) {

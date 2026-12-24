@@ -271,6 +271,8 @@ are printed by the renderer in `lang` — `subject` holds only the subject itsel
 - `ui_language: en|fr|de|it` (top level) — the language dossier talks to the user in and the
   browser pages' language (each page has a switcher). Set by setup from the language the user
   writes in. Not the documents' language (that is per application).
+- `updates: {check: false}` (top level) — no daily "a newer dossier is out" check at session
+  start (state in `~/.config/dossier/update-check.json`).
 - `hackathons_as: section|projects|experience` (default `section`); `selection.hackathons_as`
   overrides per application.
 - `opensource_as: section|projects|experience` (default `section`, an "Open Source" heading);
@@ -365,7 +367,13 @@ daily|weekly, added_at, last_run, last_ok, last_error, errors: [{at, error}] (la
 new: [{id, title, location, country, url, score, posted_at, first_seen, found_at, gate,
 gate_status: ok|unclear|blocked, ghost: low|medium|high, scam: none|low|medium|high}]}}}`;
 `new` = matching roles since the user last looked (`watch digest --mark-seen` empties it).
-`scouts/.watch-hook.json` = `{date, keys}` (once-a-day notice state).
+`scouts/.watch-hook.json` = `{date, keys}` (once-a-day notice state). A watch entry may carry
+`retry_at`: the site asked dossier to wait, so `watch run --due` skips it until then.
+
+**SCOUT/scout.json** `blocked` (set while a careers site refuses automated reading, cleared by
+the next read that goes through) — `{kind: rate_limited|bot_check, status, host, at, retry_at,
+read_so_far?, details_left?}`. `dossier scout retry SCOUT` waits for `retry_at` and reads again;
+`scouts/.retry-hook.json` = `{date, key}` (once-a-day "can be read again" notice state).
 
 **SCOUT/legit.json** / **APP/legit.json** (risk signals, never verdicts) — scout:
 `{checked_at, note, legit: {<job id>: L}}`; application: `L` + `checked_at`, where

@@ -97,6 +97,14 @@ Code its tools appear as `mcp__plugin_dossier_playwright__browser_*`; in Codex a
 `playwright` server's `browser_*` tools. If the user already has another Playwright server,
 either is fine. Never log in, never type credentials, never submit forms.
 
+**When a site refuses.** A page that answers "too many requests" (HTTP 429) or shows an
+anti-robot check ("Just a moment…", "Checking your browser", a captcha) is the site saying
+no to automated reading. Stop there: don't reload it in a loop, don't switch to another
+browser or tool to get past it, never solve or work around the check. Tell the user in one
+line, in their language, that the site is limiting automated reading (not a fault on their
+side), and offer what still works: retry later (`dossier scout retry` for a scout), or they
+open the page themselves and paste the posting's text or link.
+
 A second server, `playwright-visible` (same package, without `--headless`), opens a browser
 window the user can see. Only the **fill** skill uses it: the user reviews the filled form
 there and presses Submit themselves. Reading job pages always goes through the headless one.

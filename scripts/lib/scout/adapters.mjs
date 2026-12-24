@@ -5,24 +5,25 @@
 //   { id, title, url, apply_url, location: {text, city, country}, department, seniority,
 //     employment, posted_at, description (plain text, when the list call already has it) }
 import { htmlToText, countryCode, clean } from './text.mjs';
+import { politeFetch, BlockedError } from './http.mjs';
 
-const UA = 'Mozilla/5.0 (compatible; dossier-scout/0.4)';
+export { BlockedError };
+
 export const MAX_LISTINGS = 3000;
+const WORKDAY_GAP_MS = 1000; // Workday pages 20 roles at a time and rate-limits bursts: one request a second
 
-async function getJson(ctx, url, { method = 'GET', body = null, headers = {} } = {}) {
-  const r = await ctx.fetch(url, {
+async function getJson(ctx, url, { method = 'GET', body = null, headers = {}, gap = 0 } = {}) {
+  const r = await politeFetch(ctx, url, {
     method,
-    headers: { 'User-Agent': UA, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+    headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(30000),
-  });
-  if (!r.ok) throw new Error(`${method} ${url} → HTTP ${r.status}`);
+  }, { gap });
   return r.json();
 }
 
 async function getText(ctx, url) {
-  const r = await ctx.fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
-  if (!r.ok) throw new Error(`GET ${url} → HTTP ${r.status}`);
+  const r = await politeFetch(ctx, url, { signal: AbortSignal.timeout(30000) });
   return r.text();
 }
 
@@ -243,25 +244,32 @@ const workday = {
   async list(p, ctx) {
     const base = `https://${p.host}/wday/cxs/${p.tenant}/${p.site}`;
     const seen = new Map();
-    for (const searchText of ctx.searches?.length ? ctx.searches : [p.search]) {
-      let total = Infinity;
-      for (let offset = 0; offset < total && seen.size < MAX_LISTINGS; offset += 20) {
-        const res = await getJson(ctx, `${base}/jobs`, { method: 'POST', body: { appliedFacets: {}, limit: 20, offset, searchText } });
-        if (offset === 0) total = res.total ?? 0;
-        const batch = res.jobPostings ?? [];
-        for (const j of batch) if (j.externalPath && !seen.has(j.externalPath)) seen.set(j.externalPath, j);
-        if (!batch.length) break;
-      }
-    }
-    return [...seen.values()].map((j) => ({
+    const toListing = (j) => ({
       id: j.externalPath.split('/').pop(), title: clean(j.title),
       url: `https://${p.host}/${p.site}${j.externalPath}`, apply_url: `https://${p.host}/${p.site}${j.externalPath}/apply`,
       location: loc(j.locationsText), department: '', seniority: null, employment: null,
       posted_at: null, posted_text: j.postedOn ?? null, path: j.externalPath, description: null,
-    }));
+    });
+    try {
+      for (const searchText of ctx.searches?.length ? ctx.searches : [p.search]) {
+        let total = Infinity;
+        for (let offset = 0; offset < total && seen.size < MAX_LISTINGS; offset += 20) {
+          const res = await getJson(ctx, `${base}/jobs`, { method: 'POST', body: { appliedFacets: {}, limit: 20, offset, searchText }, gap: WORKDAY_GAP_MS });
+          if (offset === 0) total = res.total ?? 0;
+          const batch = res.jobPostings ?? [];
+          for (const j of batch) if (j.externalPath && !seen.has(j.externalPath)) seen.set(j.externalPath, j);
+          if (!batch.length) break;
+        }
+      }
+    } catch (e) {
+      // Keep what was read before the site said stop: the scan resumes from there later.
+      if (e instanceof BlockedError) e.partial = [...seen.values()].map(toListing);
+      throw e;
+    }
+    return [...seen.values()].map(toListing);
   },
   async detail(p, item, ctx) {
-    const res = await getJson(ctx, `https://${p.host}/wday/cxs/${p.tenant}/${p.site}${item.path}`);
+    const res = await getJson(ctx, `https://${p.host}/wday/cxs/${p.tenant}/${p.site}${item.path}`, { gap: WORKDAY_GAP_MS });
     const j = res.jobPostingInfo ?? {};
     return { text: htmlToText(j.jobDescription), apply_url: j.externalUrl ? `${j.externalUrl}/apply` : item.apply_url,
       location: j.country?.descriptor ? loc(j.location ?? item.location.text, null, j.country.descriptor) : undefined, posted_at: iso(j.startDate) };
@@ -364,6 +372,10 @@ export async function resolve(urlString, ctx) {
     const html = await getText(ctx, urlString);
     const embedded = detectInHtml(html);
     if (embedded) return { adapter: embedded.adapter, params: embedded.params, via: 'html', found: embedded.found };
-  } catch { /* fall through to the browser */ }
+  } catch (e) {
+    // An anti-robot check or a site that keeps saying "too many requests": a browser would hit
+    // the same wall, so say so instead of sending one.
+    if (e instanceof BlockedError) return { adapter: 'browser', params: { url: urlString }, via: 'none', blocked: e.toJSON() };
+  }
   return { adapter: 'browser', params: { url: urlString }, via: 'none' };
 }

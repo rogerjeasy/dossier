@@ -51,6 +51,8 @@ export function removeWatch(ws, name) {
 }
 
 export function isDue(entry, now = Date.now()) {
+  // The site asked dossier to wait ("too many requests"): not before the time it gave.
+  if (entry.retry_at && now < Date.parse(entry.retry_at)) return false;
   if (!entry.last_run) return true;
   return now - Date.parse(entry.last_run) >= (EVERY[entry.every] ?? EVERY.daily);
 }
@@ -69,12 +71,13 @@ export function digestRow(item, { score = null, legit = null, found_at = new Dat
  * Record one scout's run. `rows` = new matching roles found now; `openIds` = ids still open
  * (rows from earlier runs that closed since are dropped; known ones are refreshed).
  */
-export function recordRun(ws, name, { ok, error = null, rows = [], openIds = null, refresh = new Map(), now = new Date(), known: seenIds = null } = {}) {
+export function recordRun(ws, name, { ok, error = null, rows = [], openIds = null, refresh = new Map(), now = new Date(), known: seenIds = null, retryAt = null } = {}) {
   const w = readWatch(ws);
   const e = w.watches[name];
   if (!e) return null;
   e.last_run = now.toISOString();
   e.runs = (e.runs ?? 0) + 1;
+  if (retryAt) e.retry_at = retryAt; else delete e.retry_at;
   if (!ok) {
     e.last_error = String(error ?? 'failed').slice(0, 300);
     e.errors = [...(e.errors ?? []), { at: e.last_run, error: e.last_error }].slice(-5);
